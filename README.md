@@ -2,7 +2,11 @@
 
 [![Lean Action CI](https://github.com/vltanh/lean4-scipy-hausdorff/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/vltanh/lean4-scipy-hausdorff/actions/workflows/lean.yml?query=branch%3Amain)
 
-How much can a better ordering save when every query starts at the front of the same target list? For independent uniform samples of size $n$ in a square, the [manuscript](docs/paper/main.pdf) gives mean work asymptotic to $n^2/\log n$ in any order independent of the coordinates. Even the best choice of both permutations after seeing the samples retains between **50.38% and 52.9%** of that leading term.
+The [SciPy documentation for `directed_hausdorff`](https://docs.scipy.org/doc/scipy-1.18.0/reference/generated/scipy.spatial.distance.directed_hausdorff.html) suggests near-linear average runtime without specifying how the point clouds are sampled. For two independent samples of $n$ points drawn uniformly from the same square, the scan does **nearly quadratic work on average**. The [manuscript](docs/paper/main.pdf) shows that the expected number of distance tests is asymptotic to $n^2/\log n$ for any ordering independent of the coordinates, including SciPy’s default shuffle.
+
+In the [square experiments](experiments/square.csv), doubling the sample size from 32,000 to 64,000 points per cloud increased the median number of tests by a factor of **3.8**. At the larger size, the [instrumented scan](experiments/README.md) still skipped over 90% of all pairs in the median run.
+
+How much can a better ordering save? Each query starts at the front of the same target list. Even the best choice of both permutations after seeing the samples retains between **50.38% and 52.9%** of the leading term.
 
 **Lean proves a finite lower bound** that holds even when the orders and the positions within cells depend on both samples. With $q=1600\cdot4^k$ cells, $t=13+2k$ and $n=qt$, independent uniform cell labels give
 
