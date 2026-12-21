@@ -1,5 +1,6 @@
 \documentclass[11pt,letterpaper,reqno]{amsart}
 \usepackage[margin=1.04in,headheight=14pt,headsep=18pt]{geometry}
+\ifdefined\pdftexversion\usepackage{lmodern}\fi
 \usepackage{amsmath,amssymb,booktabs,microtype,xcolor}
 \definecolor{ink}{RGB}{17,63,91}
 \usepackage[colorlinks=true,linkcolor=ink,urlcolor=ink,citecolor=ink,pdftitle={Nearly quadratic average work in the early-break Hausdorff scan}]{hyperref}
@@ -18,8 +19,7 @@
 \newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
 \DeclareMathOperator{\dist}{dist}
 \raggedbottom
-\clubpenalty=9000
-\widowpenalty=9000
+\clubpenalty=9000 \widowpenalty=9000
 \emergencystretch=1em
 \setlength{\parskip}{1.4pt}
 \title[Average work in the early-break Hausdorff scan]{Nearly quadratic average work in the\\ early-break Hausdorff scan}
