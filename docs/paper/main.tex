@@ -38,7 +38,7 @@ For finite nonempty point sets $A,B$, the directed Hausdorff distance is
 \]
 For each query $x$, the early-break algorithm scans a single shuffled list of targets $B$ from the start. It can stop as soon as a target is closer than the largest nearest-neighbor distance established so far. A full scan costs $n=|B|$ distance evaluations. We count all evaluations, including the one that triggers a stop.
 
-Taha and Hanbury \cite[\S5]{TH} conclude, “We formally show that the proposed algorithm has a nearly-linear runtime in the average case.” The SciPy manual \cite{SciPy} attributes a near-linear average-case tendency to their analysis. The paper acknowledges the quadratic worst case and the difficulty of small distances. It specifies no universal input law. We test the claim under random ordering of fixed sets and under independent sampling from fixed distributions. Neither interpretation supports a general $n^{1+o(1)}$ guarantee. The issue concerns runtime. The SciPy distance remains correct in the mathematical model.
+Taha and Hanbury \cite[\S5]{TH} describe the average runtime as nearly linear. The SciPy manual \cite{SciPy} attributes a near-linear average-case tendency to their analysis. The paper acknowledges the quadratic worst case and the difficulty of small distances. It specifies no universal input law. We test the claim under random ordering of fixed sets and under independent sampling from fixed distributions. Neither interpretation supports a general $n^{1+o(1)}$ guarantee. The issue concerns runtime. The mathematical model computes the directed distance.
 
 \begin{thm}[Uniform samples]\label{th:main}
 Let $A,B$ be independent samples of $n$ uniform points each in $\Q^d$, with fixed $d\ge1$. For any orders independent of the coordinates, the pair count $T_n$ satisfies
@@ -54,7 +54,7 @@ The basic obstruction is geometric. In the square, the final search radius enclo
 
 
 \section{Why averaging the stopping probability fails}
-Write $X_i$ for the ordered queries and $Y_j$ for the ordered targets. Let $H_i$ be the maximum of the first $i$ row minima and set $H_0=0$. A stopped row leaves the threshold unchanged. A complete row sets it to that row's minimum. These rules maintain $H_i$ by induction. SciPy tests strict inequality on squared distances and guards the update after an early exit \cite{Code}. This guard also corrects a known issue in line 16 of the printed Algorithm 2 of \cite{TH}. All results concern the intended, correct scan.
+Write $X_i$ for the ordered queries and $Y_j$ for the ordered targets. Let $H_i$ be the maximum of the first $i$ row minima and set $H_0=0$. A strict hit leaves the threshold unchanged, even at the final target. A row with no hit sets the threshold to its minimum. These rules maintain $H_i$ by induction. SciPy tests strict inequality on squared distances and guards the update after an early exit \cite{Code}. The guard prevents an unfinished row minimum from raising the threshold.
 
 For fixed sets and a fixed query order, let $b_i$ count targets strictly closer than $H_{i-1}$ to $X_i$. For a uniform random permutation of the targets the row cost $W_i$ satisfies
 \begin{equation}\label{eq:finite}
@@ -106,14 +106,14 @@ Choose $\eta$ small enough. The argument holds even when the orders are function
 \end{proof}
 
 \subsection*{An elementary bound for the square}
-Without any sharp coverage theorem, partition the square into $q^2$ equal cells for $q=\lfloor\sqrt{n/(2\log n)}\rfloor$. The probability of any empty target cell is at most $q^2\exp(-n/q^2)=o(1)$. Otherwise $H_n\le\sqrt{2}/q$. Thus $c=5\pi$ already works for large $n$. This alone rules out every $O(n^{2-\eta})$ average bound with fixed $\eta>0$ for the scan. Lemma~\ref{lem:radius} below yields any $c>1$ in the square and any $c>2^{d-1}/d$ in the cube, proving the stated constants.
+Without any sharp coverage theorem, partition the square into $q^2$ equal cells for $q=\lfloor\sqrt{n/(2\log n)}\rfloor$. The probability of any empty target cell is at most $q^2\exp(-n/q^2)=o(1)$. Otherwise $H_n\le\sqrt{2}/q$. Thus $c=5\pi$ works for large $n$. This alone rules out every $O(n^{2-\eta})$ average bound with fixed $\eta>0$ for the scan. Lemma~\ref{lem:radius} below yields any $c>1$ in the square and any $c>2^{d-1}/d$ in the cube, proving the stated constants.
 
 \subsection*{A matching elementary upper bound in expectation}
-For clarity, a second grid argument gives the order of growth in the square without the general limit theorem. Now take $q=\lceil\sqrt{4n/\log n}\rceil$ and consider the first $m=\lfloor n/\log n\rfloor$ queries. Call a cell good if it has no targets but contains one of those queries in the concentric square of half the side length. The expected number of good cells is
+For clarity, a second grid argument gives the order of growth in the square without the general limit theorem. Take $q=\lceil\sqrt{4n/\log n}\rceil$ and consider the first $m=\lfloor n/\log n\rfloor$ queries. Call a cell good if it has no targets but contains one of those queries in the concentric square of half the side length. The expected number of good cells is
 \[
  q^2(1-q^{-2})^n\left[1-(1-1/(4q^2))^m\right]=n^{3/4+o(1)}.
 \]
-The indicators for two different cells have nonpositive covariance. The two emptiness events are negatively correlated by $(1-2p)^n\le (1-p)^{2n}$, as are the two central occupancy events by taking complements and using the corresponding areas. The query and target clouds are independent. Chebyshev's inequality now gives probability at most $n^{-3/4+o(1)}$ of no good cell.
+The indicators for two different cells have nonpositive covariance. The two emptiness events are negatively correlated by $(1-2p)^n\le (1-p)^{2n}$, as are the two central occupancy events by taking complements and using the corresponding areas. The query and target clouds are independent. Chebyshev's inequality gives probability at most $n^{-3/4+o(1)}$ of no good cell.
 
 One good cell ensures $H_m\ge r=1/(4q)$. The first $m$ rows cost at most $mn$. On success the remaining cost is bounded by the cost at fixed radius $r$, whose \emph{unconditional} expectation is at most $4n/(\pi r^2)$ by geometric tails, since a quarter disk always fits. Charge $n^2$ on failure. The total expectation is $O(n^2/\log n)$.
 
@@ -278,7 +278,7 @@ The diagonal variance contribution before normalization is $O(n\delta^{\ell-2\al
 
 
 \subsection*{The initial rows}
-We now bound the work before the threshold is near its limiting scale. Take $m=\lfloor n/(\log n)^2\rfloor$. When $\ell=0$, $mn=o(n^2/\log n)$ suffices. For $\ell>0$ write $V_i=\min_{j<i}F(s_j)$ for $i\ge2$, so $H_{i-1}\ge D-V_i$. Crucially, $V_i$ uses only past queries and is independent of all targets. Let $G(x)=\PP(F(s)\le x)$. Near zero,
+We bound the work before the threshold is near its limiting scale. Take $m=\lfloor n/(\log n)^2\rfloor$. When $\ell=0$, $mn=o(n^2/\log n)$ suffices. For $\ell>0$ write $V_i=\min_{j<i}F(s_j)$ for $i\ge2$, so $H_{i-1}\ge D-V_i$. Crucially, $V_i$ uses only past queries and is independent of all targets. Let $G(x)=\PP(F(s)\le x)$. Near zero,
 \begin{equation}\label{eq:deficit}
  G(x)\sim \frac{x^\ell}{\ell!\prod w_j}\int_{\Q^k} f(0,u)\dd u.
 \end{equation}
@@ -302,7 +302,7 @@ For fixed $D>0$, the probability of a cross-distance below $D$ is positive. In t
 
 
 \section{When the farthest part is a corner}
-Suppose $k=0$. Write $U=F(s)$, $\lambda=f(0)/g(0)$ and $B_0=g(0)/(d!\prod_j w_j)$. Now $G(x)\sim\lambda B_0 x^d$ by \eqref{eq:deficit}. Near zero $G$ is continuous and strictly increasing since $F$ is smooth with positive partial derivatives there. Thus $G(U)$ has uniform density near zero. Possible atoms away from zero cause no difficulty.
+Suppose $k=0$. Write $U=F(s)$, $\lambda=f(0)/g(0)$ and $B_0=g(0)/(d!\prod_j w_j)$. Here $G(x)\sim\lambda B_0 x^d$ by \eqref{eq:deficit}. Near zero $G$ is continuous and strictly increasing since $F$ is smooth with positive partial derivatives there. Thus $G(U)$ has uniform density near zero. Possible atoms away from zero cause no difficulty.
 
 \subsection*{Lower bound}
 Conditional on the targets, the query minima have a continuous distribution since their level sets lie in finite unions of spheres. The number of upper records in the first $m=\lfloor n/(\log n)^2\rfloor$ rows is $(1+o_{\PP}(1))\log n$. Indeed the successive relative ranks are independent uniforms on $\{1,\ldots,i\}$ by the bijection between permutations and insertion ranks. The record count has mean $L_m$ and variance at most $L_m$. Each record costs $n$.
@@ -329,7 +329,7 @@ For $U_i>V_i/\eta$ use radius $D-\eta U_i$. By \eqref{eq:corner}, integrating $\
 \input{optimal}
 \input{extensions}
 \section{Checks against SciPy}
-We ran Python 3.12.16, NumPy 2.3.5 and SciPy 1.17.0. Each call used \texttt{directed\_hausdorff(a, b)} with no optional arguments. An independent C loop counted pair evaluations after reproducing the two shuffles from the source \cite{Code}. It matched the returned indices exactly and the distance to relative tolerance $10^{-14}$ on all 189 random trials. A separate exact nearest-neighbor query with \texttt{cKDTree} also matched each distance. SciPy does not expose its pair count. The counts below are from the instrumented reproduction, and the timings are from the public calls. For all 99 unshifted runs, we independently recovered the same counts via indexed radius searches. Given the previous running maximum of exact row minima, the first successful target is the one of least shuffled rank inside that open ball.
+We ran Python 3.12.16, NumPy 2.3.5 and SciPy 1.17.0. Each call used \texttt{directed\_hausdorff(a, b)} with no optional arguments. An independent C loop counted pair evaluations after reproducing the two shuffles from the source \cite{Code}. It matched the returned indices exactly and the distance to relative tolerance $10^{-14}$ across the recorded trials. A separate exact nearest-neighbor query with \texttt{cKDTree} also matched each distance. SciPy does not expose its pair count. The counts below are from the instrumented reproduction, and the timings are from the public calls. For the unshifted runs, indexed radius searches recovered the same counts. Given the previous running maximum of exact row minima, the first successful target is the one of least shuffled rank inside that open ball.
 
 \begin{center}
 \textbf{Independent uniform samples from a square}\\[3pt]
@@ -359,7 +359,7 @@ Points per set & Square, shift $(0,2)$ & Square, shift $(2,2)$ & Cube, no shift\
 4,000 & 98,126 & 70,061 & 1,652,344\\
 16,000 & 561,510 & 369,609 & 21,427,450\\
 64,000 & 2,874,669 & 1,346,483 & 316,735,304\\
-256,000 & 17,222,706 & 6,943,412 & ---\\
+256,000 & 17,222,706 & 6,943,412 & N/A\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -377,20 +377,26 @@ Numerical integration of the unintegrated difference tail in Theorem~\ref{th:flu
 
 \begin{thebibliography}{10}
 \bibitem{Chen} Y. Chen, F. He, Y. Wu and N. Hou, \emph{A local start search algorithm to compute exact Hausdorff Distance for arbitrary point sets}, Pattern Recognition \textbf{67} (2017), 139--148. \doi{10.1016/j.patcog.2017.02.013}.
-\bibitem{Chubet} O. Chubet, P. Parikh, D. Sheehy and S. Sheth, \emph{Approximating the directed Hausdorff distance}, Comput. Geom. Topol. \textbf{4} (2025), no. 2, 6:1--6:16. \doi{10.57717/cgt.v4i2.62}.
-\bibitem{KTree} F. Dom\'inguez, G. Guti\'errez, M. R. Penabad, M. Romero and F. Santolaya, \href{https://lbd.udc.es/Repository/Publications/Drafts/1756900776268_preprint_Efficient_algorithms_to.pdf}{\emph{Efficient algorithms to calculate the Hausdorff distance on point sets represented by a $k^2$-tree}}, authors' preprint.
+\bibitem{Chubet} O. Chubet, P. Parikh, D. Sheehy and S. Sheth, \emph{Approximating the directed Hausdorff distance}, Computing in Geometry and Topology \textbf{4} (2025), no. 2, 6:1--6:16. \doi{10.57717/cgt.v4i2.62}.
+\bibitem{KTree} F. Dom\'inguez, G. Guti\'errez, M. R. Penabad, M. Romero and F. Santolaya, \emph{Efficient algorithms to calculate the Hausdorff distance on point sets represented by a $k^2$-tree}, GeoInformatica \textbf{29} (2025), 1067--1092. \doi{10.1007/s10707-025-00557-9}.
 \bibitem{FLT} U. Feige, L. Lov\'asz and P. Tetali, \emph{Approximating min sum set cover}, Algorithmica \textbf{40} (2004), 219--234. \doi{10.1007/s00453-004-1110-5}.
 \bibitem{FT} G. Fejes T\'oth, \emph{Best partial covering of a convex domain by congruent circles of a given total area}, Discrete Comput. Geom. \textbf{38} (2007), 259--271. \doi{10.1007/s00454-007-1337-4}.
 \bibitem{HPY} F. Higgs, M. D. Penrose and X. Yang, \emph{Covering one point process with another}, Methodol. Comput. Appl. Probab. \textbf{27} (2025), article 40. \doi{10.1007/s11009-025-10165-7}.
+\bibitem{HKR} D. P. Huttenlocher, G. A. Klanderman and W. J. Rucklidge, \emph{Comparing images using the Hausdorff distance}, IEEE Trans. Pattern Anal. Mach. Intell. \textbf{15} (1993), 850--863. \doi{10.1109/34.232073}.
+\bibitem{KM} D. E. Knuth and R. W. Moore, \emph{An analysis of alpha-beta pruning}, Artificial Intelligence \textbf{6} (1975), 293--326. \doi{10.1016/0004-3702(75)90019-3}.
+\bibitem{Lamperti} J. Lamperti, \emph{On extreme order statistics}, Ann. Math. Statist. \textbf{35} (1964), 1726--1737. \doi{10.1214/aoms/1177700395}.
+\bibitem{ONeill} B. O'Neill, \emph{The distribution of order statistics under sampling without replacement}, J. Stat. Theory Appl. \textbf{24} (2025), 663--698. \doi{10.1007/s44199-025-00125-y}.
 \bibitem{Parikh} P. M. Parikh, \href{https://repository.lib.ncsu.edu/server/api/core/bitstreams/714fbc3f-8acc-4238-9156-7c4e55d58dc5/content}{\emph{Computing the Hausdorff Distance}}, M.S. thesis, North Carolina State University, 2023.
 \bibitem{Penrose} M. D. Penrose, \emph{Random Euclidean coverage from within}, Probab. Theory Relat. Fields \textbf{185} (2023), 747--814. \doi{10.1007/s00440-022-01182-5}.
 \bibitem{Rodrigues} E. O. Rodrigues, \emph{An efficient and locality-oriented Hausdorff distance algorithm: Proposal and analysis of paradigms and implementations}, Pattern Recognition \textbf{117} (2021), article 107989. \doi{10.1016/j.patcog.2021.107989}.
 \bibitem{Ryu} J. Ryu and S. Kamata, \emph{An efficient computational algorithm for Hausdorff distance based on points-ruling-out and systematic random sampling}, Pattern Recognition \textbf{114} (2021), article 107857. \doi{10.1016/j.patcog.2021.107857}.
-\bibitem{Neural} H. S\'aez de Oc\'ariz Borde, \'A. Arroyo, X. Dong, I. Morales L\'opez and I. Posner, \href{https://openreview.net/pdf?id=Gij638d76O}{\emph{Neural latent geometry search: Product manifold inference via Gromov-Hausdorff-informed Bayesian optimization}}, NeurIPS, 2023.
-\bibitem{SciPy} SciPy developers, \href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.distance.directed_hausdorff.html}{\texttt{scipy.spatial.distance.directed\_hausdorff}}, SciPy 1.18.0 manual, Notes. See also \href{https://docs.scipy.org/doc/scipy-0.19.0/reference/generated/generated/scipy.spatial.distance.directed_hausdorff.html}{version 0.19.0}.
+\bibitem{Neural} H. S\'aez de Oc\'ariz Borde, \'A. Arroyo, I. Morales L\'opez, I. Posner and X. Dong, \href{https://proceedings.neurips.cc/paper_files/paper/2023/file/78efbc5386c5a7c241e7fcc482d3c3dc-Paper-Conference.pdf}{\emph{Neural latent geometry search: Product manifold inference via Gromov-Hausdorff-informed Bayesian optimization}}, NeurIPS, 2023.
+\bibitem{SciPy} SciPy developers, \href{https://docs.scipy.org/doc/scipy-1.18.0/reference/generated/scipy.spatial.distance.directed_hausdorff.html}{\texttt{scipy.spatial.distance.directed\_hausdorff}}, SciPy 1.18.0 manual, Notes. See also \href{https://docs.scipy.org/doc/scipy-0.19.0/reference/generated/generated/scipy.spatial.distance.directed_hausdorff.html}{version 0.19.0}.
 \bibitem{Code} SciPy developers, \href{https://github.com/scipy/scipy/blob/v1.17.0/scipy/spatial/_hausdorff.pyx}{\texttt{scipy/spatial/\_hausdorff.pyx}}, tags v1.17.0 and \href{https://github.com/scipy/scipy/blob/v1.18.0/scipy/spatial/_hausdorff.pyx}{v1.18.0}. Also \href{https://github.com/scipy/scipy/blob/main/scipy/spatial/distance/_hausdorff.pyx}{development source} at the time of review.
 \bibitem{TH} A. A. Taha and A. Hanbury, \emph{An efficient algorithm for calculating the exact Hausdorff distance}, IEEE Trans. Pattern Anal. Mach. Intell. \textbf{37} (2015), 2153--2163. \doi{10.1109/TPAMI.2015.2408351}.
+\bibitem{Tsinghua} Tsinghua University, \href{https://dsa.cs.tsinghua.edu.cn/~deng/cg/project/2000f/2000f-m.pdf}{\emph{Approximate geometric matching under rigid motion}}, computational geometry course report, Fall 2000, in Chinese.
 \bibitem{Zhang} D. Zhang, F. He, S. Han, L. Zou, Y. Wu and Y. Chen, \emph{An efficient approach to directly compute the exact Hausdorff distance for 3D point sets}, Integrated Computer-Aided Engineering \textbf{24} (2017), 261--277. \doi{10.3233/ICA-170544}.
 \bibitem{Diffusion} D. Zhang, L. Zou, Y. Chen and F. He, \emph{Efficient and accurate Hausdorff distance computation based on diffusion search}, IEEE Access \textbf{6} (2018), 1350--1361. \doi{10.1109/ACCESS.2017.2778745}.
+\bibitem{YZ} Y. Zhang, \emph{On the optimality of randomized $\alpha$-$\beta$ search}, SIAM J. Comput. \textbf{24} (1995), 138--147. \doi{10.1137/S009753979223037X}.
 \end{thebibliography}
 \end{document}

@@ -1,10 +1,11 @@
-"""Replay the 189 default-call trials and compare every non-timing quantity."""
+"""Replay the default calls and compare the recorded data except timings."""
+
 import csv
 import math
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sizes = ["--sizes", "1000", "4000", "16000", "64000"]
@@ -28,9 +29,13 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         for name, args in runs.items():
             path = Path(folder) / (name + ".csv")
-            subprocess.run([sys.executable, str(HERE / "reproduce.py"), *args,
-                            "--out", str(path)], check=True, stdout=subprocess.DEVNULL)
+            subprocess.run(
+                [sys.executable, str(HERE / "reproduce.py"), *args, "--out", str(path)],
+                check=True,
+                stdout=subprocess.DEVNULL,
+            )
             reference, actual = rows(HERE / path.name), rows(path)
+            assert reference, name
             for a, b in zip(reference, actual, strict=True):
                 for key in ("n", "d", "rep", "pairs", "i", "j"):
                     assert a[key] == b[key], (key, a, b)

@@ -1,52 +1,52 @@
-# Reproducing the early-break Hausdorff results
+# Reproducing the numerical results
 
-These checks accompany [the manuscript](../paper/earlybreak.pdf). The [verification record](../verification/README.md) distinguishes the mathematical proofs, Lean theorems, and experimental evidence.
+[Manuscript, §12](../docs/paper/main.pdf) · [Proof coverage](../docs/results.md) · [Verification](../docs/verification.md) · [Prior work](../docs/prior-work.md)
 
 ## Environment
 
-The reference run used Linux, Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0 and a C11 compiler available as `cc`. The small C shared object is built in a temporary directory. Leave Python assertions enabled. The script assumes nonempty, equal-length arrays of finite, modest coordinates with no numerical overflow.
+The reference run used Linux, Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0 and a C11 compiler available as `cc`. The C counter is built in a temporary directory. Use nonempty arrays of equal length and finite coordinates small enough to avoid overflow. Leave Python assertions enabled.
 
-To recreate the two dependency versions in a fresh Python 3.12 virtual environment, run
-
-```sh
-python -m pip install -r requirements.txt
-```
-
-## Quick checks
+From the repository root, with a Python environment active, run
 
 ```sh
-python independent.py
-python check.py
-python reproduce.py --sizes 1000 4000 --reps 2 --out small.csv
-python validate.py
+python3 -m pip install -r experiments/requirements.txt
+bash scripts/check.sh
 ```
 
-- `independent.py` enumerates order pairs for two line families at each size from 1 to 6. It compares the minimum over both orders against a separate subset dynamic program on these examples and 600 additional matrices. It also evaluates the two planar bounds. See [independent.txt](independent.txt).
-- `check.py` enumerates all 43,200 order pairs across three five-point tests. It compares a Python implementation, the C loop and the exact finite conditional expectation. It also checks a numerical version of the reversal example. `checks.txt` records the output.
-- `reproduce.py` calls the public function without a seed argument. It checks the distance against a separate exact tree query, and checks both witness indices and the distance against the C loop in `count.c`. The latter counts one evaluation per point pair. Matching unique witnesses alone does not verify the shuffle.
-- `validate.py` independently reconstructs the unshifted counts from exact row minima, prefix maxima and radius queries. It checks that all 99 counts match the bundled CSVs, with a tie test for the first target of the default permutation. `validation.txt` records the result. The code uses a one-step smaller representable radius for the strict test, which is appropriate for these continuous samples. Translated-cloud radius queries can return a quadratic number of neighbors and are skipped here.
+## Evidence by result
 
-## All 189 random trials
+| Result | Reproduction | Reference output |
+| --- | --- | --- |
+| Permutation means and optimal orders (§§9–10) | [independent.py](independent.py) enumerates order pairs for the line examples, compares optima with a subset dynamic program on integer matrices including ties, and evaluates the planar bounds. | [Exact means and bounds](independent.txt) |
+| Reversal and conditional waiting time (§2) | [check.py](check.py) compares the Python recurrence, the C scan and the conditional mean over permutations, then checks separation and reverse costs on the perturbed rings. | [Order checks](checks.txt) |
+| Public SciPy calls (§12) | [replay.py](replay.py) regenerates each sample in temporary files and compares work and witness indices exactly, with relative tolerance $10^{-14}$ on distance. Timings depend on the machine and are excluded. | [Replay](replay.txt) |
+| Independent count reconstruction (§12) | [validate.py](validate.py) recovers row minima with a tree and finds the earliest witness by shuffled rank. It checks the unshifted data and a tied example. | [Radius queries](validation.txt) |
+| Fluctuations (§8) | [fluctuations.py](fluctuations.py) integrates the difference tail numerically, simulates the Poisson integral to a time cutoff of $10^{-12}$ and compares finite scans with the running radius statistic. | [Moments and correlations](fluctuations.txt) |
 
-Run `python replay.py` from this directory for an automated comparison using temporary files. This checks exact pair counts and witness indices, with a relative distance tolerance of 1e-14. It excludes timings. See [replay.txt](replay.txt).
+[reproduce.py](reproduce.py) calls `directed_hausdorff(a, b)` without an explicit seed. It checks the distance against an exact nearest-neighbor query and checks the returned distance and witnesses against [count.c](count.c). The C loop records one evaluation per pair. The public SciPy result does not expose this count.
 
-To retain fresh CSVs, run the following commands from the directory containing these scripts. These commands write fresh CSVs and leave the reference data intact.
+The fixed shuffle uses NumPy `RandomState(0)` as in the [SciPy 1.17.0 Cython source](https://github.com/scipy/scipy/blob/v1.17.0/scipy/spatial/_hausdorff.pyx). A unique witness alone cannot identify the permutation. The radius check uses a tied farthest row to test the first target and shrinks each positive query radius by one representable step for the strict comparison. Translated data can return quadratically many neighbors, so this check uses unshifted samples.
+
+## Reference data
+
+| Sample | Target shift | Leading work | CSV |
+| --- | --- | --- | --- |
+| Uniform square | $(0,0)$ | $n^2/\log n$ | [square.csv](square.csv) |
+| Uniform cube | $(0,0,0)$ | $3n^2/(4\log n)$ | [cube.csv](cube.csv) |
+| Square, edge | $(0,2)$ | $2(3/K^2)^{1/3}n^{4/3}/(\log n)^{1/3}$ with $K=8/3$ | [shifted.csv](shifted.csv) |
+| Square, corner | $(2,2)$ | $2n\log n$ | [diagonal.csv](diagonal.csv) |
+
+For a given size and replicate the planar runs share the underlying sample. CSV columns record size per cloud, dimension, replicate, tested pairs, distance, zero-based witness indices and public-call and tree times in milliseconds. Tree time includes construction and queries. Neither timing includes the separate counter.
+
+The fluctuation table uses `Z = pairs * (log(n)/n)**2 - log(n)`. The proxy is the negative average of the centered squared running radii reconstructed from a tree, including the initial zero radius. The table reports means, sample standard deviations and the correlation of these quantities on separate finite trials.
+
+## Generating CSVs
+
+Run from this directory. The output path must be unused.
 
 ```sh
-python reproduce.py --out new-square.csv
-python reproduce.py --dim 3 --sizes 1000 4000 16000 64000 --out new-cube.csv
-python reproduce.py --shift 2 --sizes 1000 4000 16000 64000 256000 --out new-shifted.csv
-python reproduce.py --shift 2 --axes 2 --sizes 1000 4000 16000 64000 256000 --out new-diagonal.csv
+python3 reproduce.py --out new-square.csv
+python3 reproduce.py --dim 3 --sizes 1000 4000 16000 64000 --out new-cube.csv
+python3 reproduce.py --shift 2 --sizes 1000 4000 16000 64000 256000 --out new-shifted.csv
+python3 reproduce.py --shift 2 --axes 2 --sizes 1000 4000 16000 64000 256000 --out new-diagonal.csv
 ```
-
-Each size uses nine input seeds. The square, shifted and diagonal runs use the same underlying samples for each matching size and replicate, with shifts (0,0), (0,2) and (2,2). The cube run is unshifted. The fixed shuffle uses NumPy RandomState(0), as in the [SciPy 1.17.0 Cython source](https://github.com/scipy/scipy/blob/v1.17.0/scipy/spatial/_hausdorff.pyx) with the RNG argument omitted. Other versions may change that behavior.
-
-Reference files are `square.csv`, `cube.csv`, `shifted.csv` and `diagonal.csv`. Columns give sample size per cloud, dimension, replicate starting at zero, counted pairs, distance, two zero-based witness indices, public SciPy milliseconds and tree milliseconds. The console summaries give size, median work, median work divided by the theoretical leading term, median SciPy milliseconds and median tree milliseconds. Timings include setup and vary with load. They do not include the independent counter.
-
-## Second-order law
-
-Run `python fluctuations.py` to check the limiting variance by nested numerical quadrature, simulate the limiting Poisson integral and compare finite scan work with the running radius statistic. [fluctuations.txt](fluctuations.txt) records the results. The Poisson simulation uses 250,000 paths and stops when the remaining time interval is shorter than 1e-12.
-
-The final table summarizes an additional 3,425 independent trials of the C counter in the square. The work variable is `Z = pairs * (log(n)/n)**2 - log(n)`. The proxy is the negative average of the centered squared running radii reconstructed from a tree. It includes the initial zero radius. The correlation measures their association in each sample. These extra trials are separate from the 189 public SciPy calls. They illustrate a limiting theorem whose finite-size errors can be appreciable.
-
-See the [priority review](../PRIORITY.md) for the scope of the literature search.

@@ -1,14 +1,19 @@
-import Std
+module
+
+public import Hausdorff.Defs
 
 /-! Elementary finite sums with multiplicities. All averages are cross-multiplied. -/
+
+@[expose] public section
+
 namespace HD
 
-def tot {α : Type} (l : List α) (f : α → Nat) := (l.map f).sum
-
 variable {α β : Type}
+
 @[simp] theorem tn (f : α → Nat) : tot [] f = 0 := rfl
+
 @[simp] theorem tc (x : α) (xs : List α) (f : α → Nat) :
-    tot (x::xs) f = f x + tot xs f := rfl
+    tot (x :: xs) f = f x + tot xs f := rfl
 
 theorem tconst (l : List α) (c : Nat) : tot l (fun _ => c) = l.length * c := by
   induction l <;> simp_all [Nat.add_mul, Nat.add_comm]
@@ -89,4 +94,5 @@ theorem countTotal {l : List Nat} {q : Nat} (hl : ∀ x ∈ l, x < q) :
     rw [show (fun a => if x = a then 1 else 0 : Nat → Nat) =
         (fun a => if a = x then 1 else 0) by funext a; simp [eq_comm]]
     rw [tcount, count_range hx, List.length_cons]
+
 end HD

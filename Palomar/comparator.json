@@ -1,0 +1,36 @@
+{
+  "challenge_module": "Palomar.Challenge",
+  "solution_module": "Palomar.Solution",
+  "definition_names": [],
+  "enable_nanoda": true,
+  "theorem_names": [
+    "HD.Results.scan_spec",
+    "HD.Results.scan_le",
+    "HD.Results.oracle_lower",
+    "HD.Results.oracle_attain",
+    "HD.Results.maximizing_first",
+    "HD.Results.line_tie_free",
+    "HD.Results.line_lower",
+    "HD.Results.line_attain",
+    "HD.Results.tied_full",
+    "HD.Results.mem_words",
+    "HD.Results.words_nodup",
+    "HD.Results.word_size",
+    "HD.Results.missing_total",
+    "HD.Results.collision_total",
+    "HD.Results.charge",
+    "HD.Results.average_lower",
+    "HD.Results.grid_injective",
+    "HD.Results.square_lower",
+    "HD.Results.lattice_lower",
+    "HD.Results.sprinkle_distinct",
+    "HD.Results.sprinkle_disjoint",
+    "HD.Results.sprinkle_ok",
+    "HD.Results.distinct_lower"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

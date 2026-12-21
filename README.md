@@ -1,59 +1,109 @@
-# Nearly quadratic average work in the early-break Hausdorff scan
+# Nearly quadratic average work in the early-break Hausdorff scan, in Lean 4
 
-[Read the paper](paper/earlybreak.pdf) · [AMS source](paper/earlybreak.tex) · [Lean proofs](Hausdorff) · [Proof audit](verification/README.md) · [Priority review](PRIORITY.md) · [Experiments](experiments)
+[![Lean Action CI](https://github.com/vltanh/lean4-scipy-hausdorff/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/vltanh/lean4-scipy-hausdorff/actions/workflows/lean.yml?query=branch%3Amain)
 
-How much work does `scipy.spatial.distance.directed_hausdorff(a, b)` do on two independent sets of points sampled uniformly in the same square? For $n$ points in each sample, let $T_n$ count point-pair evaluations in the intended early-break loop. The default fixed shuffle is covered.
+How much can a better ordering save when every query starts at the front of the same target list? For independent uniform samples of size $n$ in a square, the [manuscript](docs/paper/main.pdf) gives mean work asymptotic to $n^2/\log n$ in any order independent of the coordinates. Even the best choice of both permutations after seeing the samples retains between **50.38% and 52.9%** of that leading term.
+
+**Lean proves a finite lower bound** that holds even when the orders and the positions within cells depend on both samples. With $q=1600\cdot4^k$ cells, $t=13+2k$ and $n=qt$, independent uniform cell labels give
 
 $$
-\mathbb E T_n = \frac{n^2}{\log n}+
-(1-\gamma_{\mathrm E}+o(1))\frac{n^2}{(\log n)^2},
-\qquad
-\operatorname{sd}(T_n)\sim\frac{n^2}{(\log n)^2}.
+\mathbb E T_n \ge \frac{n^2}{3200t}.
 $$
 
-Here $\gamma_{\mathrm E}$ denotes Euler's constant. The mathematical model uses real distances. Elapsed time also depends on hardware and implementation.
+Here $T_n$ counts tested point pairs. The finite theorem covers both a lattice with replacement and a construction with disjoint clouds and no repeated points. The continuous limits, the harmonic permutation mean and the implementation of SciPy are outside the Lean proof.
 
-Even if an oracle sees both clouds and selects both permutations, it must retain at least **50.38%** of the leading cost in the square. A construction uses less than **52.9%** asymptotically. The restriction is that each query restarts at the beginning of one common target list. A spatial index or a different starting position per query can change the conclusion.
+[Manuscript (PDF)](docs/paper/main.pdf) · [LaTeX source](docs/paper/) · [Result map](docs/results.md) · [Experiments](experiments/) · [SciPy routine](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.distance.directed_hausdorff.html)
 
-## What this addresses
+![The same line distances in different query orders. Increasing minima require 25 tests. Putting the maximum first requires 15.](docs/figures/line.svg)
 
-[Taha and Hanbury (2015)](https://doi.org/10.1109/TPAMI.2015.2408351) describe a formal near-linear average runtime. [SciPy's notes](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.distance.directed_hausdorff.html) repeat a qualitative average-time characterization. Neither source specifies a universal distribution of inputs. The paper disproves the general inference under two explicit interpretations of average, including ordinary independent uniform samples with no points in common almost surely. It concerns runtime. It does not claim an error in SciPy's computed distance.
+*Each row starts with threshold $h$. An orange entry is the first distance strictly below $h$ and counts as a test. The right panel starts with $X_4$, setting $h=5$ for the remaining rows. Both scans return 5.*
 
-## Main results
+## Definitions
 
-| Paper | What is proved |
-|---|---|
-| 1.1, 11.1 | For fixed dimension $d$ in the uniform cube, $T_n\log n/n^2\to d/2^{d-1}$ in mean absolute error and in probability. Also almost surely for nested samples in their fixed order. |
-| 2.1 | Swapping the roles of two disjoint sets with the same directed distance both ways can change expected work from order $n\log n$ to order $n^2$. |
-| 4.1 | Sharp constants for translated cubes with strictly positive continuous densities. In a square a shift along one axis gives order $n^{4/3}/(\log n)^{1/3}$. Shifts along both axes give $2n\log n$ to first order for uniform samples. |
-| 8.1 | The second-order work in a square has a limiting distribution given by the negative time integral of a Poisson extremal process. Its mean is $1-\gamma_{\mathrm E}$ and its variance is one. |
-| 9.1–9.2 | Exact maximum expected work over uniform permutations when row minima are distinct. A separate finite counting proof gives an average lower bound for adaptive orderings. |
-| 10.1 | The optimal leading constant is a continuum ordered-covering problem. With $b$ available lists and a unique maximizing row the optimum lies between $T_n^*/b$ and $T_n^*/b+2n$, where $T_n^*$ uses one list. |
-| 11.2 | The order $n^2/\log n$ extends to common supports with two-sided power bounds on ball probabilities. |
+For nonempty query and target lists $A,B$, the directed Hausdorff distance is
+
+$$
+H(A,B)=\max_{x\in A}\min_{y\in B}d(x,y).
+$$
+
+The threshold starts at zero. After each query it equals the largest row minimum seen so far. A strict hit ends the row without changing the threshold. If there is no hit, the scan visits every target and sets the threshold to the row minimum. [Lean definitions](Hausdorff/Defs.lean) · [Scan invariant](Hausdorff/Scan.lean)
+
+## Results
+
+The [Challenge](Palomar/Challenge.lean) states the finite results independently. The [Solution](Palomar/Solution.lean) proves them from the library. The names below belong to `HD.Results`.
+
+| Declaration | Statement |
+| --- | --- |
+| `scan_spec`, `scan_le` | Characterize the threshold with a finite sentinel and bound work by the product of the list lengths. |
+| `oracle_lower`, `oracle_attain`, `maximizing_first` | For a fixed target order, a maximizing query first attains the sum of first strict hit ranks at $H$, including ties. |
+| `line_tie_free`, `line_lower`, `line_attain` | A line family with distinct cross-distances has minimum work $n(n+1)/2$. |
+| `tied_full` | A disjoint line family with tied minima costs $n^2$ in every order. |
+| `mem_words`, `words_nodup`, `word_size` | The finite average uses every length-$n$ word on $q$ labels exactly once. |
+| `missing_total`, `collision_total` | Count missing labels and ordered pairs of equal labels over the word space. |
+| `charge`, `average_lower` | A deterministic occupancy inequality gives $\mathbb E T_n\ge nj/4$ under the [cell hypotheses](docs/results.md#finite-cell-bound). |
+| `grid_injective`, `square_lower`, `lattice_lower` | Valid grid encodings are unique. The square bound applies to arbitrary decorations and to independent lattice draws. |
+| `sprinkle_ok`, `sprinkle_distinct`, `sprinkle_disjoint`, `distinct_lower` | Offsets encode position and sample identity. The bound holds for any choice of both permutations. |
+
+### Manuscript results
+
+| Location | Result |
+| --- | --- |
+| §§1, 3 | Uniform cube work has leading coefficient $d/2^{d-1}$ at scale $n^2/\log n$. Every ordering costs at least half that leading term up to a vanishing error with high probability. |
+| §2 | Reversing the direction can change mean work from order $n\log n$ to order $n^2$, with both directed distances equal to one. |
+| §§4–7 | The farthest face controls the translation law. For uniform squares, shifting one axis gives order $n^{4/3}/(\log n)^{1/3}$ and shifting both gives leading term $2n\log n$. |
+| §8 | In the square the next mean term is $(1-\gamma_{\rm E})n^2/\log^2 n$. The limit is the negative time integral of a Poisson extremal process. This integral has variance one. |
+| §9 | The permutation mean has a sharp harmonic maximum for distinct row minima. The cell bound averages over inputs with arbitrary ordering. |
+| §10 | Ordered covers determine the optimum. With $b$ target lists and a unique maximizing row, the optimum lies between $T_n^*/b$ and $T_n^*/b+2n$. |
+| §11 | Nested samples give almost-sure limits. Common supports with two-sided power bounds on ball masses have mean work of order $n^2/\log n$. |
+| §12 | A C counter, exhaustive permutations, indexed searches and simulations test the predictions against [recorded data](experiments/README.md). |
+
+The [result map](docs/results.md) gives precise hypotheses, auxiliary results, constants and proof coverage.
+
+## Proof outline
+
+At the final threshold $H$, a row can stop at its first strict witness. Putting a maximizing row first makes that threshold available immediately. On the separated line family each query must reach its own target, so the ranks sum to $n(n+1)/2$.
+
+For the square, the first $j$ targets can only serve queries in nearby cells. A cell with many queries contributes many equal-label pairs. The proof charges those pairs and missing target cells separately, then averages the resulting inequality over both words.
+
+| Stage | Lean |
+| --- | --- |
+| Count tests and compare orders | [Scan](Hausdorff/Scan.lean), [Order](Hausdorff/Order.lean), [Line](Hausdorff/Line.lean) |
+| Bound occupancy and take the finite average | [Cells](Hausdorff/Cells.lean), [Sum](Hausdorff/Sum.lean), [Sampling](Hausdorff/Sampling.lean), [Average](Hausdorff/Average.lean) |
+| Realize square samples | [Square](Hausdorff/Square.lean), [Distinct](Hausdorff/Distinct.lean) |
+
+## Prior work
+
+[Knuth and Moore](https://doi.org/10.1016/0004-3702(75)90019-3) obtained order $n^2/\log n$ for depth-two alpha-beta search with iid continuous leaf values. Here the distances share endpoints. [Taha and Hanbury](https://doi.org/10.1109/TPAMI.2015.2408351) analyze early termination for Hausdorff distance, and [Chen et al.](https://doi.org/10.1016/j.patcog.2017.02.013) discuss degradation on overlapping clouds. [Higgs, Penrose and Yang](https://doi.org/10.1007/s11009-025-10165-7) give the two-sample coverage law. Counting tests requires following the running threshold and the shared list. [Literature and formal precedents](docs/prior-work.md)
 
 ## Verification
 
-The [Lean development](Hausdorff) uses Lean 4.19.0 and its standard library. It checks the finite scan, the reduction to first-hit ranks, the sharp line examples and a finite average lower bound on an unbounded sequence of square models. It does not check the continuous limit theorems or the compiled SciPy implementation. See the [theorem index and corrections](verification/README.md) for exact scope.
+Lean `v4.37.1` with its standard library suffices for the proofs. Run from the repository root. [Verification guide](docs/verification.md)
 
 ```sh
-lake clean
 lake build
-lake env lean Audit.lean
+lake env lean scripts/Audit.lean
+python3 scripts/check_sync.py
+lake env lake comparator --config=Palomar/comparator.json
 ```
 
-Build the manuscript with Tectonic and run the primary checks from the repository root.
+The [experimental checks](experiments/README.md) use NumPy, SciPy and a C compiler. [Comparator configuration](Palomar/comparator.json) · [Palomar metadata](Palomar/formalization.yaml)
 
-```sh
-(cd paper && tectonic earlybreak.tex)
-cd experiments
-python -m pip install -r requirements.txt
-python independent.py
-python check.py
-python validate.py
-python replay.py
-python fluctuations.py
+## Layout
+
+```text
+Hausdorff/    finite scan, order, sampling and grid proofs
+Palomar/      Challenge, Solution, Comparator configuration and metadata
+docs/         manuscript, figure, results, prior work and verification
+experiments/  numerical checks, instrumented counter and reference data
+scripts/      axiom audit, consistency checks, experiment runner and figure
 ```
 
-The [experiment notes](experiments/README.md) give versions, runtime assumptions and raw data. The 189 public SciPy calls were checked against a separate work counter. SciPy does not expose its internal pair count. An independent radius-query implementation reproduced all 99 unshifted counts.
+[Library entry point](Hausdorff.lean) · [Repository guide](docs/layout.md)
 
-This is a research draft. Earlier authors had already reported poor performance on overlapping sets and quadratic worst cases. The [search record](PRIORITY.md) distinguishes those observations from the specific proposed contributions.
+## Credits
+
+The-Anh Vu-Le maintains the repository. [Credits](docs/CREDITS.md)
+
+## License
+
+[Apache-2.0](LICENSE).

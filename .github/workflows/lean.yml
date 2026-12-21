@@ -1,0 +1,54 @@
+name: Lean Action CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proofs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c
+        with:
+          build: true
+      - name: Audit axioms and check statement coverage
+        run: |
+          lake env lean scripts/Audit.lean
+          python3 scripts/check_sync.py
+      - name: Compare the independent statements
+        run: lake env lake comparator --config=Palomar/comparator.json
+
+  experiments:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r experiments/requirements.txt
+      - run: bash scripts/check.sh
+
+  paper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build the manuscript
+        working-directory: docs/paper
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-recommended texlive-fonts-recommended texlive-latex-extra lmodern
+          mkdir -p ../../.lake/paper
+          for pass in 1 2 3; do
+            pdflatex -interaction=nonstopmode -halt-on-error -output-directory=../../.lake/paper main.tex
+          done
+          if grep -E 'undefined references|undefined citations|Overfull' ../../.lake/paper/main.log; then exit 1; fi

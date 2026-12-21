@@ -1,3 +1,4 @@
-import Hausdorff.Line
-import Hausdorff.Distinct
-import Hausdorff.Order
+module
+
+public import Hausdorff.Distinct
+public import Hausdorff.Order

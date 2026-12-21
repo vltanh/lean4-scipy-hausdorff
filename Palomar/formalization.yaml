@@ -1,0 +1,236 @@
+version: "v0.4"
+
+project:
+  name: Finite work bounds for the early-break Hausdorff scan
+  description: >-
+    Each query starts at the front of a common list and stops at the first
+    distance strictly below the running maximum of the row minima. For uniform
+    independent cell labels on a square with q = 1600·4^k cells, t = 13 + 2k
+    and n = qt points per sample, the mean work is at least n²/(3200t).
+    The orders and local coordinates may depend on both samples. Explicit
+    disjoint clouds satisfy the bound. A maximizing query first minimizes
+    the work for a fixed target list. Disjoint line examples have minimum
+    work n(n+1)/2 with distinct distances and n² with ties.
+  authors: [The-Anh Vu-Le]
+  responsible_maintainers:
+    - name: The-Anh Vu-Le
+      github: vltanh
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.CG, cs.DS]
+  msc2020: ["68Q25", "68U05", "68W40"]
+
+sources:
+  - title: Nearly quadratic average work in the early-break Hausdorff scan
+    type: manuscript
+    location: docs/paper/main.pdf
+    relationship: formalizes
+    note: >-
+      The finite scan in Section 2, the line examples of Theorem 9.1,
+      Theorem 9.2 and its square applications, and the fixed-list reduction
+      at the start of Section 10.
+  - title: An efficient algorithm for calculating the exact Hausdorff distance
+    authors: [Abdel Aziz Taha, Allan Hanbury]
+    type: article
+    location: https://doi.org/10.1109/TPAMI.2015.2408351
+    relationship: background
+    note: The formal model preserves the incumbent on early termination.
+  - title: scipy.spatial.distance.directed_hausdorff
+    type: software
+    location: https://github.com/scipy/scipy/blob/v1.17.0/scipy/spatial/_hausdorff.pyx
+    relationship: background
+    note: The strict comparison and guarded update motivate the recurrence.
+  - title: An analysis of alpha-beta pruning
+    authors: [Donald E. Knuth, Ronald W. Moore]
+    type: article
+    location: https://doi.org/10.1016/0004-3702(75)90019-3
+    relationship: background
+    note: Theorem 3 counts leaf visits at depth two for iid continuous entries.
+  - title: Approximating min sum set cover
+    authors: [Uriel Feige, László Lovász, Prasad Tetali]
+    type: article
+    location: https://doi.org/10.1007/s00453-004-1110-5
+    relationship: background
+    note: The sum of first-hit ranks on rows with strict witnesses is this objective.
+
+related_formalizations:
+  - id: https://leanprover-community.github.io/mathlib4_docs/Mathlib/Topology/MetricSpace/HausdorffDistance.html
+    relationship: independent
+    note: The literature review consulted the Mathlib documentation on distances between sets. The scan library uses only Lean and Std.
+  - id: https://doi.org/10.4230/LIPIcs.ITP.2024.1
+    relationship: independent
+    note: The literature review consulted Nipkow's verification of alpha-beta pruning in Isabelle. No proof code is shared.
+
+status:
+  scope: >-
+    The comparison covers the threshold and work, the optimal query order
+    for a given target list, the line constructions, the uniform word
+    enumeration and its occupancy identities, the finite cell average,
+    and the grid, lattice and disjoint examples. The finite average uses
+    the product of uniform word laws. The offsets in the disjoint example
+    are position dependent. The harmonic permutation maximum, reversal,
+    correlated input extension, continuous probability, limiting laws,
+    continuum optimization, multiple lists and software behavior are
+    outside the formalization.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: agent
+      models: ["GPT-6"]
+      framework: Codex CLI 0.178.0
+      tool_setup: >-
+        Integration and review with vltanh/formalize-math-paper 4.8.1
+        (768ec76957ee8cfbec4ca0b2c12983c9b8889a9c), Lean 4.37.1, Std,
+        Lake Comparator, Python and Tectonic. Separate automated reviews
+        of manuscript statements and literature.
+      cost:
+        wall_time: >-
+          Integration and review took 22 minutes 58 seconds, excluding final
+          packaging and clean verification. Total development and aggregate
+          agent time were not tracked.
+        spend_usd: not tracked
+        hardware: local machine
+      prompting_notes: Check finite work bounds against the manuscript and distinguish analytic and empirical results.
+  spend_usd: not tracked
+  notes: The maintainer supplied the project and manuscript. See docs/CREDITS.md.
+
+fidelity:
+  divergences: >-
+    The finite proofs follow the manuscript using natural distance codes
+    and cross-multiplied sums. The sentinel must dominate the row minima
+    to recover the full directed distance from a zero start. The scan
+    invariant describes clipping for every sentinel. Theorem 9.2 uses
+    explicit j ≤ qt, implied by 32jK ≤ q for positive K and t. The comparison
+    permits zero j or K subject to the displayed inequalities. Theorem 9.1
+    contributes its deterministic constructions and Section 10 its opening
+    finite reduction. Their expectation and continuum claims are excluded.
+
+review:
+  status: agent-reviewed
+  reviewers:
+    - Automated statement and proof review of the scan, finite averages and geometry
+    - Automated literature review of related algorithms, coverage laws and formal proofs
+  notes: No independent human review is claimed.
+
+alignment:
+  namespace: HD.Results
+  statements:
+    - source: "Section 2"
+      lean: HD.Results.scan_spec
+      module: Palomar.Solution
+      status: proved
+      note: Upper cuts characterize the final threshold, including the sentinel.
+    - source: "Section 2"
+      lean: HD.Results.scan_le
+      module: Palomar.Solution
+      status: proved
+      note: The scan tests at most the full product of list lengths.
+    - source: "Section 10, opening reduction"
+      lean: HD.Results.oracle_lower
+      module: Palomar.Solution
+      status: proved
+      note: A covering radius gives a lower bound by first strict hits.
+    - source: "Section 10, opening reduction"
+      lean: HD.Results.oracle_attain
+      module: Palomar.Solution
+      status: proved
+      note: A first row with minimum r attains the first-hit sum when r ≤ cap.
+    - source: "Section 10, opening reduction"
+      lean: HD.Results.maximizing_first
+      module: Palomar.Solution
+      status: proved
+      note: Moving a maximizing query to the front minimizes work, including ties.
+    - source: "Theorem 9.1, line constructions"
+      lean: HD.Results.line_tie_free
+      module: Palomar.Solution
+      status: proved
+      note: The separated family has distinct cross-distances.
+    - source: "Theorem 9.1, line constructions"
+      lean: HD.Results.line_lower
+      module: Palomar.Solution
+      status: proved
+      note: Every pair of permutations costs at least n(n+1)/2.
+    - source: "Theorem 9.1, line constructions"
+      lean: HD.Results.line_attain
+      module: Palomar.Solution
+      status: proved
+      note: The maximizing query first and increasing targets attain the bound for n = m+1.
+    - source: "Theorem 9.1, line constructions"
+      lean: HD.Results.tied_full
+      module: Palomar.Solution
+      status: proved
+      note: With tied minima, every ordering of the displayed family costs n².
+    - source: "Theorem 9.2, uniform word model"
+      lean: HD.Results.mem_words
+      module: Palomar.Solution
+      status: proved
+      note: The enumerated words have exactly the prescribed length and alphabet.
+    - source: "Theorem 9.2, uniform word model"
+      lean: HD.Results.words_nodup
+      module: Palomar.Solution
+      status: proved
+      note: Each word occurs once.
+    - source: "Theorem 9.2, uniform word model"
+      lean: HD.Results.word_size
+      module: Palomar.Solution
+      status: proved
+      note: The sample space has cardinality q^n.
+    - source: "Theorem 9.2, uniform word model"
+      lean: HD.Results.missing_total
+      module: Palomar.Solution
+      status: proved
+      note: Total missing labels over the word space.
+    - source: "Theorem 9.2, uniform word model"
+      lean: HD.Results.collision_total
+      module: Palomar.Solution
+      status: proved
+      note: Total ordered equal-label pairs, with the diagonal included.
+    - source: "Theorem 9.2"
+      lean: HD.Results.charge
+      module: Palomar.Solution
+      status: proved
+      note: Deterministic work inequality with missing-label and collision terms.
+    - source: "Theorem 9.2"
+      lean: HD.Results.average_lower
+      module: Palomar.Solution
+      status: proved
+      note: The mean over independent uniform words is at least qtj/4.
+    - source: "Section 9, square specialization"
+      lean: HD.Results.grid_injective
+      module: Palomar.Solution
+      status: proved
+      note: Valid grid tuples with equal Euclidean coordinates coincide.
+    - source: "Section 9, square specialization"
+      lean: HD.Results.square_lower
+      module: Palomar.Solution
+      status: proved
+      note: The mean is at least n²/(3200t) for arbitrary valid decorations and orders.
+    - source: "Section 9, square specialization"
+      lean: HD.Results.lattice_lower
+      module: Palomar.Solution
+      status: proved
+      note: Independent uniform lattice samples with replacement satisfy the square bound.
+    - source: "Section 9, disjoint samples"
+      lean: HD.Results.sprinkle_distinct
+      module: Palomar.Solution
+      status: proved
+      note: Reverse positions prevent repeated points within a cloud.
+    - source: "Section 9, disjoint samples"
+      lean: HD.Results.sprinkle_disjoint
+      module: Palomar.Solution
+      status: proved
+      note: Different tags separate the clouds.
+    - source: "Section 9, disjoint samples"
+      lean: HD.Results.sprinkle_ok
+      module: Palomar.Solution
+      status: proved
+      note: The offsets are valid and give the sampled labels.
+    - source: "Section 9, disjoint samples"
+      lean: HD.Results.distinct_lower
+      module: Palomar.Solution
+      status: proved
+      note: The mean lower bound holds for all order choices after observing the words.
