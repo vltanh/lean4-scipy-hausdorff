@@ -1,6 +1,6 @@
 # Nearly quadratic average work in the early-break Hausdorff scan, in Lean 4
 
-[![Lean Action CI](https://github.com/vltanh/lean4-scipy-hausdorff/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/vltanh/lean4-scipy-hausdorff/actions/workflows/lean.yml?query=branch%3Amain)
+[![Lean Action CI](https://github.com/formal-audit/lean4-scipy-hausdorff/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/formal-audit/lean4-scipy-hausdorff/actions/workflows/lean.yml?query=branch%3Amain)
 
 The [SciPy documentation for `directed_hausdorff`](https://docs.scipy.org/doc/scipy-1.18.0/reference/generated/scipy.spatial.distance.directed_hausdorff.html) suggests near-linear average runtime without specifying how the point clouds are sampled. For two independent samples of $n$ points drawn uniformly from the same square, the scan does **nearly quadratic work on average**. The [manuscript](docs/paper/main.pdf) shows that the expected number of distance tests is asymptotic to $n^2/\log n$ for any ordering independent of the coordinates, including SciPy’s default shuffle.
 

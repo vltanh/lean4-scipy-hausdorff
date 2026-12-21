@@ -62,7 +62,7 @@ The [metadata](../Palomar/formalization.yaml) records the formal scope and maps 
 
 | Field | Value |
 | --- | --- |
-| Repository | `vltanh/lean4-scipy-hausdorff` |
+| Repository | `formal-audit/lean4-scipy-hausdorff` |
 | Comparator | `Palomar/comparator.json` |
 | Metadata | `Palomar/formalization.yaml` |
 | Challenge | `Palomar.Challenge` |
