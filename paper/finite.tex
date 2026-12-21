@@ -1,0 +1,39 @@
+\section{Exact finite bounds and a checked average-case obstruction}\label{sec:finite}
+\begin{thm}[Sharp maximum in general position]\label{th:line}
+Among instances with $n$ queries, $n$ targets and distinct row minima, the largest expected cost under independent uniform permutations is
+\[
+ \frac{n(n+1)}2+\frac{n-1}{2}\sum_{i=1}^n\frac1i .
+\]
+Disjoint sets on the real line attain this bound with all $n^2$ cross-distances distinct. On these sets even the best order costs exactly $n(n+1)/2$. With ties, disjoint sets on the line can require $n^2$ tests for every order.
+\end{thm}
+\begin{proof}
+There are $L_n$ record rows in expectation. Each costs $n$, and by \eqref{eq:finite} every other row has expected cost at most $(n+1)/2$. Put $M=2n+1$ and use coordinates $X_i=Mi$, $Y_i=Mi+i+1$, $0\le i<n$. Each matched distance is $i+1$, and all other distances exceed $n$. Thus a nonrecord row has exactly one strict hit. Equal signed differences force equal $Y$ indices modulo $M$ and then equal $X$ indices. Opposite signed differences would require two integers in $[1,n]$ to sum to a multiple of $M$.
+
+Every row must at least reach its matched target. Their ranks sum to $n(n+1)/2$. Equality holds when the maximizing row is first and its matched target last. Rescaling by $1/n$ fixes both directed distances at one. Finally $X_i=4i,\ Y_i=4i+1$ gives every row minimum one and never triggers a strict stop.
+\end{proof}
+
+The bound separates two notions of average. The preceding examples take the expectation over permutations of fixed data. The next argument averages over random inputs even when both orders are chosen optimally. It does not use asymptotic coverage theory, Poissonization, or independence between row costs.
+
+\begin{thm}[Finite cell bound]\label{th:cell}
+Let $q,t,K,j$ be positive integers with $n=qt$, $4q\le2^t$ and $32jK\le q$. Draw two independent uniform words of length $n$ on $q$ labels. Decorate each letter by an arbitrary point in its cell. Both the decoration and the orders may depend on both words. Suppose within-cell cross-distances are at most $r$, and that for any target all queries at distance strictly below $r$ belong to at most $K$ cells. Then $\E T_n\ge nj/4$.
+\end{thm}
+\begin{proof}
+Let $Z$ count missing target labels, $N_i$ the number of queries of label $i$, and $Q=\sum_i N_i^2$. With $u=8t$, the following deterministic inequality holds.
+\begin{equation}\label{eq:charge}
+ nju\le uT_n+jQ+ju(jKu)+njuZ .
+\end{equation}
+When $Z>0$ the last term suffices. Otherwise every threshold is at most $r$. At most $Q/u$ queries belong to cells of occupancy greater than $u$. Among the other queries at most $jKu$ can stop within the first $j$ targets. All remaining queries cost at least $j$, giving \eqref{eq:charge}.
+
+Counting equal ordered pairs, $\E Q=n+n(n-1)/q\le nu/4$. Also $\E Z=q(1-1/q)^{qt}\le q2^{-t}\le1/4$ by the binomial inequality $(1-1/q)^q\le1/2$. Finally $jKu\le n/4$. Substitution gives the claimed bound. Only the two marginal expectations were used, so the proof on paper allows arbitrary dependence between the two words when each marginal stays uniform.
+\end{proof}
+
+\subsection{What the Lean development checks}
+For $L=40\cdot 2^k$, $q=L^2$, $t=13+2k$, $j=2\cdot4^k$ and $n=qt$, partition a square grid into $L^2$ cells of integer side $R$. Each point has local coordinates in $\{0,\ldots,R-1\}^2$. Squared distances in one cell are at most $2R^2$. If the cell indices in either coordinate differ by at least three, even that coordinate gap exceeds $2R$. Thus $K=25$ suffices. All numerical hypotheses hold, so
+\[
+ \E T_n\ \ge\ \frac{n^2}{3200(13+2k)} .
+\]
+This is already of order $n^2/\log n$ along an unbounded sequence of sample sizes. The same cell proof applies directly to continuous uniform square data by conditioning on cell labels, with the threshold equal to the cell diagonal. Independent uniform coordinates inside the cells restore the original input law.
+
+Lean 4 checks the scan threshold invariant, deterministic charge, finite expectation over all $q^{2n}$ pairs of words, the square geometry for all integer mesh sizes, the tie-free line lower bound and its attainment, and the tied quadratic example. It also checks the maximizing-row reduction to fixed-threshold first hits used in Section~\ref{sec:optimal}. In one closed example, the two cell words are independent and uniform and the offsets of a point are its reverse input index and a bit identifying the cloud. The points are then distinct and the two sets disjoint for every outcome. The offsets are position dependent. A separate specialization uses independent uniform lattice draws with replacement. Both results are distinct from formalizing continuous sampling.
+
+The Lean scan represents distances by natural numbers with an upper sentinel. At finite precision one can also encode a finite ordered set of nonnegative distances by ranks preserving equality and order, with zero fixed. This observation concerns the comparison model. The software implementation itself, the limiting constants, continuous probability arguments, optimal covering results, and the exact harmonic-number extremum are outside the checked statements. The repository contains a theorem index and the commands used for the axiom audit.

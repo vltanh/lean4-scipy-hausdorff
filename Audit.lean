@@ -11,3 +11,8 @@ import Hausdorff
 #print axioms HD.sprinkle_distinct
 #print axioms HD.sprinkle_disjoint
 #print axioms HD.distinct_lower
+#print axioms HD.oracle_lower
+#print axioms HD.oracle_attain
+#print axioms HD.maximizing_first
+#print axioms HD.line_attain
+#print axioms HD.tied_full

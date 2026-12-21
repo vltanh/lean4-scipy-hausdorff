@@ -1,0 +1,82 @@
+\section{The fluctuations of the scan in a square}\label{sec:fluct}
+The leading term in the square leaves substantial variation between runs. We can identify its scale and law. The random variable governing the next term depends on the entire history of the search radius.
+
+\begin{thm}[Second order in the square]\label{th:fluct}
+In Theorem~\ref{th:main} take $d=2$, put $L=\log n$ and let $\gamma_{\rm E}$ be Euler's constant. Let $M(t)$, $0<t\le1$, be the greatest height among points with time coordinate at most $t$ in a Poisson process on $(0,1]\times\R$ of intensity $\dd t\,e^{-x}\dd x$. Then
+\[
+ Z_n=\frac{L^2}{n^2}T_n-L
+ \ \xrightarrow{\ \rm law\ }\ Z=-\int_0^1 M(t)\dd t
+\]
+with convergence of the first two moments. In particular,
+\[
+ \E T_n=\frac{n^2}{L}+(1-\gamma_{\rm E}+o(1))\frac{n^2}{L^2},
+ \qquad
+ \sqrt{\var T_n}\sim\frac{n^2}{L^2}.
+\]
+\end{thm}
+The one-time law at $t=1$ for the radius process agrees with the square case of Higgs, Penrose and Yang \cite{HPY}. We give the details needed to pass from one radius to a random moving threshold and then to work.
+
+\subsection*{Uncovered area}
+At $z=L+x\in[L/2,3L/2]$ set $r=\sqrt{z/(n\pi)}$. Given the $n$ targets, let $V(x)$ be the fraction of the square at distance greater than $r$ from them, and $V_0(x)$ the contribution from points at least $r$ from the boundary. Uniformly on this interval,
+\begin{align}
+ n\E V_0(x)&=(1-2r)^2 n(1-z/n)^n=(1+o(1))e^{-x},\label{eq:hole1}\\
+ n^2\var V_0(x)&\le C e^{-x}/L,\label{eq:hole2}\\
+ n\E(V(x)-V_0(x))&\le C\left(e^{-x/2}/\sqrt L+L n^{-1/4}e^{-x/4}\right).\label{eq:hole3}
+\end{align}
+Here and in this section $C,c$ denote positive numerical bounds. For \eqref{eq:hole2}, two empty-disk indicators have nonpositive covariance when the disks are disjoint. For separation $h\le2r$ the union has area at least $\pi r^2+c r h$. Indeed the derivative of its area is $\sqrt{4r^2-h^2}$, so the added area is concave and lies above its chord. The variance is at most
+$C e^{-z}\int_0^{2r}h\exp(-cnrh)\dd h=O(e^{-z}/(nr)^2)$.
+At distance $h\le r$ from one edge only, the retained area is at least $\pi r^2/2+c rh$ by the same chord argument. Integrating its void probability gives the first term of \eqref{eq:hole3}. The four corner squares retain a quarter disk and give the second term.
+
+\subsection*{The running maxima}
+Write $D_m=n\pi H_m^2-L$ for $0\le m\le n$, and clip it to $[-L/2,L/2]$ to obtain $X_m'$. For fixed $x$, equations \eqref{eq:hole1}--\eqref{eq:hole3} give $nV(x)\to e^{-x}$ in probability. Conditional on the targets the chance that the centered maximum in a block of $b$ queries is at most $x$ is $(1-V(x))^b$. For disjoint blocks these conditional probabilities multiply. Taking expectations for finitely many block lengths with $b/n\to t$ gives independent limiting block maxima with distribution functions $\exp(-t e^{-x})$ for positive $t$. Thus the finite-dimensional laws of $X'_{\lfloor nt\rfloor}$ for $t>0$ converge to those of $M(t)$.
+
+For $0\le y<L/2$ the union bound and \eqref{eq:hole3} give $\PP(D_n>y)\le C e^{-y/4}$. Chebyshev's inequality in \eqref{eq:hole1}--\eqref{eq:hole2}, followed by conditioning, gives
+\[
+ \PP(D_m<-y)\le C e^{-y}/L+\exp(-cm e^y/n).
+\]
+The bounds extend to the clipping endpoints for strict events. The last term averaged over $0\le m<n$ is at most $1/n+C e^{-y}$. Consequently $n^{-1}\sum_{m<n}\E |X_m'|^4=O(1)$. We obtain
+\begin{equation}\label{eq:rmax}
+ A_n=\frac1n\sum_{m<n}X_m'\ \xrightarrow{\ \rm law\ }\ \int_0^1 M(t)\dd t
+ \qquad\text{with convergence of the first two moments}.
+\end{equation}
+Indeed on $[\epsilon,1]$ monotonicity bounds the error of a Riemann sum by the mesh times the endpoint range, tight in probability. The omitted interval contributes $O(\epsilon^{3/4})$ in mean by H\"older's inequality, also for the limit since $M(t)$ has the law of a standard Gumbel plus $\log t$. Jensen's inequality gives bounded fourth moments of $A_n$, sufficient for the moment assertion.
+
+\subsection*{Replacing adaptive waits}
+We show $Z_n+A_n\to0$ in $L^2$. First replace the threshold for query $m+1$ by the one associated to $z_m=L+X'_m$. The expected fraction of altered rows is $O(n^{-1/8})$ by the two tail bounds at $y=L/2$. A change to a fraction $p$ of the rows changes the normalized work by at most $L^2p$. Since $p^2\le p$, this error tends to zero in $L^2$.
+
+For deterministic $z\in[L/2,3L/2]$ and $0\le j\le n$ put
+\[
+ B_j(z)=\frac{L}{n^2}S_{\{1,\ldots,j\}}\left(\sqrt{z/(n\pi)}\right).
+\]
+Uniformly in $j,z$ one has
+\[
+ \left|\E B_j(z)-\frac{jL}{nz}\right|=O\left(\sqrt{L/n}+n^{-1/8}\right),
+ \qquad \var B_j(z)=O(L/n).
+\]
+Indeed, the interior hit probability is $z/n$ and at every query at least a quarter disk fits, giving hit probability at least $z/(4n)$. The boundary strip has area $O(\sqrt{L/n})$. Apply \eqref{eq:wait} for the mean. For the variance each second moment is $O((n/L)^2)$, and positive covariance in Lemma~\ref{lem:cov} is possible only at separations at most $2r$, of probability $O(L/n)$.
+
+Make a grid of mesh at most $L^{-2}$ in $z$ and one of mesh at most $L^{-6}$ in $j/n$ up to integer rounding, with $O(L^3)$ and $O(L^6)$ points respectively. On the product grid the $L^2$ norm of the maximum centered error is $O(\sqrt{L^{10}/n})$ by summing the variances. At grid values of $z$ extend to every $j$ by monotonicity, adding $O(L^{-6}+1/n)$ to the bound for deviation from $jL/(nz)$. Round the nondecreasing sequence $z_m$ down and up on the grid. Each rounded sequence is constant on at most $O(L^3)$ consecutive blocks. Its work is a sum of prefix differences at grid radii. The uniform estimate applies even to these random endpoints. Multiplying the error by $O(L^3)$ and then by $L$ still gives $o(1)$ in $L^2$. Rounding changes $L^2/z_m$ by $O(L^{-2})$. The two rounded scans bound the clipped work on both sides, hence
+\[
+ Z_n=\frac1n\sum_{m<n}\left(\frac{L^2}{L+X_m'}-L\right)+o_{L^2}(1)
+ =-A_n+o_{L^2}(1).
+\]
+For the last equality the remainder is bounded by $2(X_m')^2/L$ per term, so the averaged fourth moment bound suffices. This proves the limit and moment convergence by \eqref{eq:rmax}.
+
+\subsection*{Evaluating the limit}
+Since $e^{-M(t)}$ is exponential of rate $t$, $\E M(t)=\gamma_{\rm E}+\log t$ and $\var M(t)=\pi^2/6$ by the first two logarithmic moments of the exponential law. Thus $\E Z=1-\gamma_{\rm E}$. For $0<u<1$ and $0<t\le1$ the difference $M(t)-M(ut)$ has the law of $\Delta_u=M(1)-M(u)$. By comparing independent exponential minima on the intervals $(0,u]$ and $(u,1]$,
+\[
+ \PP(\Delta_u>y)=\frac{1-u}{1-u+ue^y}\quad(y\ge0),
+ \qquad \E\Delta_u=-\log u.
+\]
+The integral of this tail over $0<u<1$ is $-(\dd/\dd y)(y/(e^y-1))$. Consequently
+\[
+ \int_0^1\E\Delta_u^2\dd u
+ =2\int_0^\infty \frac{y}{e^y-1}\dd y
+ =2\sum_{j\ge1}j^{-2}=\pi^2/3 .
+\]
+Integrating the covariance on the triangle $0<s<t<1$, substituting $s=ut$ and using $\int_0^1(\log u)^2\dd u=2$, gives
+\[
+ \var Z=2\int_0^1t\dd t\int_0^1\left(\frac{\pi^2}6-\frac12\var\Delta_u\right)\dd u
+ =\frac{\pi^2}6-\frac12\left(\frac{\pi^2}3-2\right)=1 .
+\]
+This finishes the proof of Theorem~\ref{th:fluct}.

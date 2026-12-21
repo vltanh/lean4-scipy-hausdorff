@@ -93,7 +93,7 @@ theorem average_lower {q t j K : Nat}
   let u := 8*t
   let M := q^n
   let W := words q n
-  have size : W.length = M := word_size .. 
+  have size : W.length = M := word_size ..
   have combine :
       tot W (fun _ => tot W (fun _ => n*(j*u))) ≤
       tot W (fun x => tot W (fun y =>

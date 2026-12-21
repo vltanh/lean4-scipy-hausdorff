@@ -1,0 +1,5 @@
+square: 63 matching trials
+cube: 36 matching trials
+shifted: 45 matching trials
+diagonal: 45 matching trials
+Verified 189 trials. Timing columns excluded.

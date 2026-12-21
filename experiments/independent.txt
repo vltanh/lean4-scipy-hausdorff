@@ -1,0 +1,9 @@
+n  order pairs  optimum  mean on the line
+1 1 1 1
+2 4 3 15/4
+3 36 6 47/6
+4 576 10 105/8
+5 14400 15 587/30
+6 518400 21 217/8
+600 extra 4x4 matrices verified, including ties
+Planar constant bounds 0.5038331567317272 0.5289225316198539

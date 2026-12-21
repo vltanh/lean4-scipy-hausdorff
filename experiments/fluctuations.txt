@@ -1,0 +1,9 @@
+Nested quadrature variance 1.0000000000, outer error estimate 4.9e-13
+Poisson integral (250000 runs, time cutoff 1e-12)
+mean 0.423244  sd 0.995206
+theory 0.422784  1.000000
+n reps   mean(Z)   sd(Z)   mean(proxy)   sd(proxy)   corr
+512 2000 0.7050 1.2568 -0.6649 1.9124 0.8769
+2048 1000 0.4705 1.2525 -0.5692 1.8648 0.9161
+8192 300 0.3122 1.2541 -0.4499 1.6138 0.9577
+16384 125 0.2417 1.2029 -0.3995 1.5836 0.9567

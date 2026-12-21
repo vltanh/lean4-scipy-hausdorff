@@ -1,0 +1,95 @@
+\section{The exact benefit of reordering}\label{sec:optimal}
+
+For fixed sets, the most favorable query order starts with any maximizer of the row minimum. Indeed, that row always costs $n$, and moving it to the front can only raise the threshold for every other query. Thus the optimum over both orders equals the minimum, over target orders, of the sum of first-hit ranks at the fixed true threshold $H_n$, with misses charged $n$. Rows with no strict hit have a fixed cost. On the remaining rows this is the min-sum set cover objective \cite{FLT}, applied to open balls. We allow free knowledge of the inputs in choosing orders and count only the work of the resulting scan.
+
+\subsection{The continuum constant}
+For a cube $Q=[0,L]^d$ of volume $V=L^d$, consider a finite ordered covering by closed unit balls with centers in $Q$. Denote the first covering index of $x$ by $a(x)$, starting at one, and let $v=\omega_d$. Define
+\begin{equation}\label{eq:gamma}
+  \gamma_d=\inf_{L,\ \text{ordered covers}}
+   \frac{v}{V^2}\int_Q (a(x)-1/2)\dd x.
+\end{equation}
+Including boundaries does not affect this integral. The half-step correction makes replication exact when we ignore beneficial coverage from neighboring tiles.
+
+\begin{thm}[Optimal orders on uniform data]\label{th:opt}
+Let $T_n^*$ be the smallest work over both permutations in Theorem~\ref{th:main}, and put $c_d=2^{d-1}/d$. Then
+\[
+  \frac{T_n^* \log n}{n^2}\longrightarrow \frac{\gamma_d}{c_d}
+  \quad\text{in }L^1\text{ and in probability}.
+\]
+One has $\gamma_1=1/2$, and $1/2<\gamma_d<1$ for $d\ge2$. In particular,
+\[
+ \frac{5\pi}{18\sqrt3}\le\gamma_2<0.529.
+\]
+Thus the optimal scan of the square uses asymptotically between $50.38\%$ and $52.9\%$ of the unoptimized leading term.
+\end{thm}
+
+\begin{proof}[Proof of the transfer to finite samples]
+Use the two radii $r_\pm$ given by $v r_\pm^d=c_\pm \log n/n$ for $0<c_-<c_d<c_+$. The coverage lemma gives $r_-<H_n\le r_+$ with probability tending to one, with exponentially small failure for the lower bound in a positive power of $n$. Equality to a deterministic radius has probability zero.
+
+\emph{Lower bound.} Scale distances by $1/r_+$, so $L=1/r_+$ and $N=V/v=n/(c_+\log n)$. Stop charging after $J=\lfloor MN\rfloor$ comparisons, where $M>1$ is fixed. For any target order, let $b(x)$ be the first covering index capped at $J$, with misses also charged $J$. On $H_n\le r_+$ this only reduces the cost. Conditional on the targets, all prefix unions through $J$ have empirical query fractions within $o(1)$ of their volumes divided by $V$, simultaneously in probability, by the same argument as Proposition~\ref{prop:order}. Integrating the $J$ survival indicators gives an error $o_{\PP}(N)$ in average truncated rank, uniformly over orders.
+
+Write $\bar b=V^{-1}\int_Q b$. Append to the first $J$ centers a deterministic grid covering with at most $B_d N$ further unit balls. Such a grid is obtained by dividing each axis into $\lceil L\sqrt d\rceil$ equal parts. The fraction still uncovered is at most $\bar b/J$. From \eqref{eq:gamma},
+\[
+  \gamma_d N\le \bar b+B_d N\bar b/J.
+\]
+Taking $n$ large, then $M\to\infty$ and $c_+\downarrow c_d$, proves the required lower bound in probability.
+
+\emph{Upper bound.} Fix an ordered template on a cube of side $L_0$ with value $g$ in \eqref{eq:gamma}. Scale the sample by $1/r_-$, now writing $L=1/r_-$ and $N=L^d/v$. For fixed $0<\eta<1/4$, tile this cube by $P=m^d$ identical cubes with
+\[
+ m=\lceil L/((1-2\eta)L_0)\rceil,\qquad
+ \lambda=L/(mL_0)\le1-2\eta.
+\]
+Copy the template into each tile at scale $\lambda$. Interleave the copies, first visiting all first centers, then all second centers, and so on. A uniform point assigned to its own tile has average planned rank $1/2+Ng/\lambda^d$. In fact a local rank $i$ becomes $(i-1)P+j$ with mean tile index $(P+1)/2$. This proves the formula by averaging.
+
+Replace each planned center by a sample target within $\eta$, if one exists, omit missing centers and repeated targets, then append unused targets. For each prescribed center the chance of a miss is bounded by
+\[
+ (1-2^{-d}\eta^d/N)^n\le n^{-2^{-d}\eta^dc_-}
+\]
+for sufficiently large $n$, including at the boundary. Each query has a prescribed center determined without the targets. If that center is realized, its chosen target is at distance at most $\lambda+\eta<1$. All rows can therefore be charged their planned ranks except for missing centers, failure of $H_n>r_-$, and one initial maximizing row. Even charging $n$ on each exception, the expected extra cost is $o(nN)$, because $n/N=O(\log n)$. Let $n\to\infty$, then $\eta\downarrow0$, $g\downarrow\gamma_d$ and $c_-\uparrow c_d$. The upper bound in mean and lower bound in probability imply the $L^1$ result by truncating the negative part of the difference from the limit.
+\end{proof}
+
+\subsection{Bounds in arbitrary dimension}
+Let $G(L)$ denote the infimum at side $L$ in \eqref{eq:gamma}. We have $G(L)\to\gamma_d$ as $L\to\infty$. Indeed the preceding replication, with $\eta=0$ and no target substitution, gives $\limsup G(L)\le g$ for any fixed template. We can consequently use large cubes for all the following bounds.
+
+Linearly interpolate the uncovered fractions after $j$ balls at times $j/N$, where $N=V/v$. The area under this curve is exactly the score in \eqref{eq:gamma}, by the trapezoid rule. It dominates $(1-t)_+$ since each step covers at most $v$ additional volume. This gives the lower bound $1/2$, attained by intervals of length 2 in dimension one.
+
+For strictness when $d\ge2$, in a fixed cube of side 8 the integral of $|m(x)-1|$ for the multiplicity $m$ of any finite collection of unit balls is bounded below by some $\beta_d>0$. Otherwise take a sequence with integral tending to zero. Only a bounded number of balls can meet the concentric open cube of side 4, since all such balls lie in the larger cube and the multiplicity integrals stay bounded. Pass to a subsequence of their centers. The limiting balls cover the smaller cube almost everywhere with multiplicity one by dominated convergence. They cover it everywhere by closedness, with disjoint interiors there. A ball containing the center lies in the closure of the smaller cube and meets its boundary in at most finitely many points. Each other ball can touch it at most at one point. In dimension at least two an exposed sphere point inside the smaller cube therefore has an uncovered exterior neighborhood. This is impossible.
+
+Tile the large cube up to a negligible boundary strip by cubes of side 8. At $j=\lfloor N\rfloor$ the mean multiplicity is at most one. The preceding bound forces a positive fraction of the large cube to remain uncovered, since the integral deficit is at least half the integral absolute deviation. The interpolated curve is 1-Lipschitz. It therefore has a uniformly positive excess area over $(1-t)_+$ near $t=1$.
+
+For a strict upper bound, first pack disjoint unit balls on a grid of spacing 2, covering a fraction tending to $p=v/2^d$. Then try uniform independent centers. Away from a boundary strip the mean additional wait for an uncovered point is $N$, and everywhere it is at most $2^dN$. Almost surely a finite prefix covers the cube, as seen by hitting every member of a sufficiently fine finite grid partition. The expected limiting score is at most
+\[
+ p^2/2+(1-p)(p+1)=1-p^2/2.
+\]
+Taking the infimum proves strictness. This argument uses existence only.
+
+\subsection{The planar coefficient}
+For a regular hexagon $P$ of area one centered at zero, the partial covering theorem of G.~Fejes T\'oth \cite{FT} bounds the covered fraction at each $t=j/N$, $j\ge2$, by $|P\cap B(0,\sqrt{t/\pi})|$. This is the theorem rescaled by total disk area. Taking Riemann sums on a fixed interval containing the support of the uncovered fraction of $P$, and integrating the resulting bound, gives
+\[
+ \gamma_2\ge \int_0^\infty |P\setminus B(0,\sqrt{t/\pi})|\dd t
+ =\pi\int_P\|x\|^2\dd x=\frac{5\pi}{18\sqrt3}.
+\]
+For the last step use six polar sectors, each with radial limit $a\sec\theta$ for $|\theta|\le\pi/6$, where the apothem satisfies $2\sqrt3\,a^2=1$.
+
+For an upper bound take a triangular lattice of spacing $s=19/10$. Let
+\[
+ p=\frac{2\pi}{\sqrt3\,s^2},\qquad
+ b=\frac{2\arccos(s/2)-(s/2)\sqrt{4-s^2}}{\pi}.
+\]
+The first number is total disk area per unit area. The second is the fraction lost to one nearest-neighbor overlap. Color the lattice by $i+2j$ modulo 3 in a basis at angle $\pi/3$. Each point has three neighbors of each other color. Only nearest neighbors overlap, and no three disks have common interior since $s>\sqrt3$. Visit the three color classes consecutively. Their new areas per disk in units of $\pi$ are $1,1-3b,1-6b$ respectively.
+
+Finally add the midpoint of each horizontal edge. It covers the remainder of the two incident triangles. To check this, rescale first to side 2, which only decreases relative radii. For the upper triangle with base endpoints $(\pm1,0)$, points with $|x|\ge1/2$ are covered by the nearer endpoint because $y\le\sqrt3(1-|x|)$. At $|x|\le1/2$, a point outside the apex disk has $y\le\sqrt3-\sqrt{1-x^2}\le\sqrt3/2$, so the midpoint suffices. The two triangles supply a disjoint assignment of remaining area to each midpoint. Other midpoints can only lower the cost.
+
+On squares of side $L$, take the centers needed for all incident triangles and project exterior centers onto the square. Boundary corrections affect $O(L)$ centers and an area $O(L)$, hence contribute $o(1)$ to the score. Each color takes normalized time $p/3$ and the last group takes $p$. Integrating the assigned first ranks within each group yields
+\begin{equation}\label{eq:planar}
+ \gamma_2\le\frac{p^2}{18}\{1+3(1-3b)+5(1-6b)\}
+       +\frac{3p}{2}\{1-p(1-3b)\}<0.529.
+\end{equation}
+The last comparison follows, for example, by using $3.1415926<\pi<3.1415927$, $1.7320508<\sqrt3<1.7320509$, $0.6244997<\sqrt{4-s^2}<0.6244999$ and $0.3175604<\arccos(0.95)<0.3175605$ (the latter by the alternating cosine series).
+
+\subsection{Several available search orders}
+Suppose an oracle can choose one of $b$ precomputed target lists separately for each row. Allow all lists and choices to depend on the whole instance. Assume the maximizing row is unique. Write $T^*_{n,b}$ for the optimum. Then
+\[
+ T_n^*/b\ \le\ T^*_{n,b}\ \le\ T_n^*/b+2n.
+\]
+Interleaving the lists and deleting repeated targets puts any witness of rank $j$ within the first $bj$ positions, proving the lower bound. Conversely, put a maximizing row first, split an optimal list into $b$ residue classes by position, and complete each class arbitrarily to a permutation. Each row having a strict witness of rank $j$ pays at most $\lceil j/b\rceil$. For continuous samples there is almost surely just one maximizing row, charged $n$. With $h$ maximizing rows, the same argument replaces $2n$ by $(h+1)n$. In particular, uniformly for $1\le b=o(n/\log n)$ the leading term is divided by $b$. Achieving linear work requires order $n/\log n$ lists in this oracle model, which ignores the cost of selecting a list.

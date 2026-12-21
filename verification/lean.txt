@@ -1,0 +1,29 @@
+Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
+✔ [2/12] Built Hausdorff.Sum
+✔ [3/12] Built Hausdorff.Scan
+✔ [4/12] Built Hausdorff.Cells
+✔ [5/12] Built Hausdorff.Sampling
+✔ [6/12] Built Hausdorff.Average
+✔ [7/12] Built Hausdorff.Square
+✔ [8/12] Built Hausdorff.Distinct
+✔ [9/12] Built Hausdorff.Line
+✔ [10/12] Built Hausdorff.Order
+✔ [11/12] Built Hausdorff
+Build completed successfully.
+'HD.scan_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HD.grid_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HD.collision_total' depends on axioms: [propext, Quot.sound]
+'HD.missing_total' depends on axioms: [propext, Quot.sound]
+'HD.average_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HD.square_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HD.lattice_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HD.line_tie_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HD.line_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HD.sprinkle_distinct' depends on axioms: [propext, Quot.sound]
+'HD.sprinkle_disjoint' depends on axioms: [propext, Quot.sound]
+'HD.distinct_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HD.oracle_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HD.oracle_attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HD.maximizing_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HD.line_attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HD.tied_full' depends on axioms: [propext, Classical.choice, Quot.sound]

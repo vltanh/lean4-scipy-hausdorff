@@ -1,0 +1,41 @@
+\section{Further modes of convergence and general supports}\label{sec:more}
+
+\begin{thm}[Nested samples]\label{th:as}
+Use two fixed independent infinite iid sequences in their original order, taking the first $n$ points of each. The conclusion of Theorem~\ref{th:translation} for $k>0$ then holds almost surely as well. For uniform data in the same cube this applies also to the minimum over all orders in Theorem~\ref{th:opt}.
+\end{thm}
+\begin{proof}
+Here we give the error rates needed for the stronger assertion. Use $m=\lfloor n/(\log n)^4\rfloor$ in Lemma~\ref{lem:radius}. Its upper failure probability is $O(n^{-a})$ for some $a>0$, since the finite number of exponents are strictly negative. The lower argument loses a factor of order $(\log n)^2$ in the expected number of occupied query boxes, which leaves the exponential estimate valid with a smaller power.
+
+In Proposition~\ref{prop:fixed} the normalized variance is $O(n^{-a'})$ for some $a'>0$. For $\ell=0$ only pairs with tangential separation $O(\sqrt\delta)$ can contribute positively. Otherwise restrict $\|z\|,\|z'\|\le\delta^{-1/2}$. The discarded tails cost $O(\delta^{k/4})$ by the integrable product bound. On this restriction the cap widths are $O(\delta^{1/4})$, so integrating over $u,u'$ gives the same bound. The diagonal term decays polynomially as well, since $\ell<\alpha$. The initial work has normalized expectation
+\[
+ O\big(\log n\,\delta_n^{k/2}+(\log n)^{k/(2\alpha)-4}\big)
+\]
+for $\ell>0$, and $O((\log n)^{-3})$ for $\ell=0$.
+
+These errors are summable on every geometric subsequence $n_i=\lfloor(1+\epsilon)^i\rfloor$. Apply Markov's and Chebyshev's inequalities and Borel--Cantelli to the two deterministic-radius bounds. Taking countably many constants approaching $C$ yields the claim along such subsequences.
+
+The original scan cost in the fixed sequence order is nondecreasing on nested prefixes. Appending targets can only decrease the old thresholds, and leaves all old targets in place. Appending queries preserves earlier work. The normalizing sequence is regularly varying, so squeezing between consecutive subsequence terms and letting $\epsilon\downarrow0$ suffices.
+
+For optimal orders, adding new targets could improve the best list. We use two rectangular comparisons instead. Write $a=n_i$ and $b=n_{i+1}$. Uniformly for $a\le n\le b$, eventually almost surely,
+\[
+ r_-(b)\le H_n\le r_+(a).
+\]
+For the upper inequality, test all $b$ queries against the first $a$ targets. This multiplies the union bound by only a bounded factor. For the lower one, the first $a$ queries contain the required long prefix for $b$ targets.
+
+For a lower bound, count only the first $a$ sampled queries, in whatever positions they occur. Allow every prefix of $J=\lfloor MN_a\rfloor$ distinct targets from the first $b$, where $N_a=a/(c_+\log a)$. Cap the cost at $J$ and test at radius $r_+(a)$. The proof of Theorem~\ref{th:opt} applies unchanged, since $\sum_{j\le J}\binom bj=\exp(o(a))$. The failure probability at any fixed empirical tolerance is exponentially small in $a$. After taking limits in the tolerance and $M$, this gives a lower bound with coefficient $\gamma_d/c_+$ at scale $a^2/\log a$.
+
+For the upper bound, plan the template at radius $r_-(b)$ for all $b$ queries, using only the first $a$ targets to realize its centers. Put $N_b=b/(c_-\log b)$. Each planned rank divided by $N_b$ is bounded by a template-dependent constant and depends only on its query. Their empirical mean concentrates by Hoeffding's inequality. Each planned center is missed with probability at most $\exp(-2^{-d}\eta^d a/N_b)=O(b^{-\tau})$ for some $\tau>0$, so charging $b$ per affected query has normalized expected cost $O((\log b)b^{-\tau})$. For every intermediate $n$ complete the same list to a permutation of its available targets and start with a maximizing query, at extra cost at most $b$. The bounds are summable along the subsequence. Borel--Cantelli and the template limits give the upper coefficient $\gamma_d/c_-$ at scale $b^2/\log b$. Let $\epsilon\downarrow0$ and $c_\pm\to c_d$ along countable sequences to conclude.
+\end{proof}
+
+\begin{thm}[Regular supports]\label{th:ahl}
+Suppose the two samples have laws $\mu,\nu$ on a common metric space. Suppose for both laws $\lambda$, every point of the common support, and all sufficiently small $r>0$,
+\[
+ a r^s\le\lambda(B(x,r))\le b r^s
+\]
+with fixed $a,b,s>0$ and a common radius range. For two independent iid samples of size $n$ the expected scan cost in data-independent orders is $\Theta(n^2/\log n)$. With high probability every choice of the two orders costs $\Omega(n^2/\log n)$.
+\end{thm}
+\begin{proof}
+At $r^s=3\log n/(an)$ a union bound puts all queries within $r$ of a target with high probability. Proposition~\ref{prop:order} works verbatim with upper mass $br^s$. For the reverse bound take $r^s=c\log n/n$ with $2^sbc<1$. A maximal $5r$-separated subset has order $r^{-s}$ points, by the disjoint small balls and the covering large balls. In each radius-$r$ ball ask for a query among the first $\lfloor n/\log n\rfloor$ rows and no target in the concentric radius-$2r$ ball. These events are pairwise nonpositively correlated as in the grid proof, and the expected number is at least $n^{1-2^sbc+o(1)}$. On success the threshold is at least $r$. The unconditional fixed-radius mean wait is bounded by $1/(ar^s)$. Chebyshev's inequality controls the exceptional cost as before.
+\end{proof}
+
+This covers bounded positive sampling densities on compact smooth embedded manifolds of fixed positive dimension, using a finite family of local bi-Lipschitz charts with uniform volume bounds. The exponent $s$ need not be an integer. The comparison counts do not include a possible nonconstant cost of evaluating a metric.

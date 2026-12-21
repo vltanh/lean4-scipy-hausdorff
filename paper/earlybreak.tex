@@ -1,0 +1,396 @@
+\documentclass[11pt,letterpaper,reqno]{amsart}
+\usepackage[margin=1.04in,headheight=14pt,headsep=18pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,microtype,xcolor}
+\definecolor{ink}{RGB}{17,63,91}
+\usepackage[colorlinks=true,linkcolor=ink,urlcolor=ink,citecolor=ink,pdftitle={Nearly quadratic average work in the early-break Hausdorff scan}]{hyperref}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\var}{\operatorname{Var}}
+\newcommand{\cov}{\operatorname{Cov}}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\simone}{\mathrel{\sim_{L^1}}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\Q}{[0,1]}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\DeclareMathOperator{\dist}{dist}
+\raggedbottom
+\clubpenalty=9000
+\widowpenalty=9000
+\emergencystretch=1em
+\setlength{\parskip}{1.4pt}
+\title[Average work in the early-break Hausdorff scan]{Nearly quadratic average work in the\\ early-break Hausdorff scan}
+\date{December 20, 2026. Research draft}
+\keywords{Hausdorff distance, analysis of algorithms, random coverage, min-sum set cover, Lean 4}
+\subjclass[2020]{Primary 68Q25, 68U05. Secondary 60D05, 52C15}
+\begin{document}
+\begin{abstract}
+Two independent samples of $n$ uniform points in a square require asymptotically $n^2/\log n$ distance tests in the randomized early-break scan used by SciPy. This contradicts a general near-linear average-time interpretation of the analysis of Taha and Hanbury (2015). The standard deviation is asymptotic to $n^2/(\log n)^2$. We identify the limiting fluctuations as an integral of a Poisson extremal process. Even if both lists are ordered optimally after seeing the points, between $50.38\%$ and $52.9\%$ of the leading cost remains. We identify the optimal constant by a geometric covering problem, derive sharp laws for translated cubes with positive continuous densities, and give an exact worst-case expectation for random permutations without ties. A separate Lean 4 proof establishes a finite average lower bound and a tie-free counterexample on the line.
+\end{abstract}
+\maketitle
+\section{What fails in the average-case claim}
+For finite nonempty point sets $A,B$, the directed Hausdorff distance is
+\[
+ H(A,B)=\max_{x\in A}\min_{y\in B}\|x-y\|_2 .
+\]
+For each query $x$, the early-break algorithm scans a single shuffled list of targets $B$ from the start. It can stop as soon as a target is closer than the largest nearest-neighbor distance established so far. A full scan costs $n=|B|$ distance evaluations. We count all evaluations, including the one that triggers a stop.
+
+Taha and Hanbury \cite[\S5]{TH} conclude, “We formally show that the proposed algorithm has a nearly-linear runtime in the average case.” The SciPy manual \cite{SciPy} attributes a near-linear average-case tendency to their analysis. The paper acknowledges the quadratic worst case and the difficulty of small distances. It specifies no universal input law. We test the claim under random ordering of fixed sets and under independent sampling from fixed distributions. Neither interpretation supports a general $n^{1+o(1)}$ guarantee. The issue concerns runtime. The SciPy distance remains correct in the mathematical model.
+
+\begin{thm}[Uniform samples]\label{th:main}
+Let $A,B$ be independent samples of $n$ uniform points each in $\Q^d$, with fixed $d\ge1$. For any orders independent of the coordinates, the pair count $T_n$ satisfies
+\[
+ \frac{T_n\log n}{n^2}\ \longrightarrow\ \frac{d}{2^{d-1}}
+ \quad\text{in }L^1\text{ and in probability}.
+\]
+For every $\epsilon>0$, with probability tending to one, \emph{all} choices of both orders simultaneously cost at least $(d/2^d-\epsilon)n^2/\log n$.
+\end{thm}
+The samples share no points almost surely. A fixed default seed is covered because permuting independent identically distributed observations preserves their joint law. All logarithms are natural. The asymptotic model uses real Euclidean comparisons in fixed dimension.
+
+The basic obstruction is geometric. In the square, the final search radius encloses only about $\log n$ targets around a typical query. A random list takes about $n/\log n$ checks to find the first one. Section~\ref{sec:order} gives an elementary proof of the growth rate. Theorem~\ref{th:translation} identifies the leading terms, Theorem~\ref{th:fluct} gives the second term and the fluctuations in the square, Theorem~\ref{th:opt} quantifies the best possible reordering, and Section~\ref{sec:finite} gives a separate finite proof with a machine-checked core.
+
+
+\section{Why averaging the stopping probability fails}
+Write $X_i$ for the ordered queries and $Y_j$ for the ordered targets. Let $H_i$ be the maximum of the first $i$ row minima and set $H_0=0$. A stopped row leaves the threshold unchanged. A complete row sets it to that row's minimum. These rules maintain $H_i$ by induction. SciPy tests strict inequality on squared distances and guards the update after an early exit \cite{Code}. This guard also corrects a known issue in line 16 of the printed Algorithm 2 of \cite{TH}. All results concern the intended, correct scan.
+
+For fixed sets and a fixed query order, let $b_i$ count targets strictly closer than $H_{i-1}$ to $X_i$. For a uniform random permutation of the targets the row cost $W_i$ satisfies
+\begin{equation}\label{eq:finite}
+ \PP(W_i>j)=\frac{\binom{n-b_i}{j}}{\binom{n}{j}}\quad(0\le j<n),
+ \qquad \E W_i=\begin{cases}
+ n,& b_i=0,\\ (n+1)/(b_i+1),& b_i>0.
+ \end{cases}
+\end{equation}
+Indeed, the first $j$ targets must all miss. For $b_i>0$ the $b_i+1$ gaps around the hits share the $n-b_i$ misses symmetrically. The threshold is invariant under target permutation, so reuse of the same permutation causes no problem for this expectation.
+
+Equations (3)--(9) of \cite{TH} use a geometric waiting time and replace a success probability by an average related to the fraction of all pairs below the final distance. For fixed sets draws are without replacement. More importantly, averaging reciprocal hit rates can give a different order of growth from taking the reciprocal of their average. Even with independent targets and a deterministic threshold one must condition on the query.
+
+\begin{thm}[Reversal]\label{th:rev}
+For $n=2m+1$, $m\ge2$, there are disjoint planar sets of $n$ points with both directed distances equal to $1$ and distinct cross-distances. In independent uniform orders, writing $L_n=\sum_{i=1}^n1/i$,
+\[
+ nL_n\le \E T(A,B)\le nL_n+2(n-1),
+ \qquad T(B,A)\ge m(m+1)/2
+\]
+where the last bound holds for every pair of orders. At least $2m^2$ cross-distances are below $1$ in either direction.
+\end{thm}
+\begin{proof}
+Put $e=1/(1000m^2)$, $b=e/m$, $r_i=1/4+ib$, and let $u_i$ be the unit vector at angle $\pi i/m$. In $A$ put $r_i u_i$ for $1\le i\le2m$. In $B$ put $(r_i+1-e)u_i$ for $1\le i\le m$ and $m$ distinct points within $b/10$ of the origin. Add $(4,0)$ to $A$ and $(5,0)$ to $B$.
+
+Each outer circular point of $B$ has just its paired point of $A$ within distance 1. For a different angle the squared distance is at least $(1-3e)^2+1/m^2>1$, using $1-\cos(\pi/m)\ge2/m^2$. Thus these $m$ rows cost at least the sum of $m$ distinct target ranks. The distant pair establishes both maxima. A sufficiently small generic perturbation of the other points preserves all strict inequalities and removes ties.
+
+Forward, each circular query has its $m$ central distances in a separate band $[r_i-b/10,r_i+b/10]$, below every other distance in its row. The bands are strictly ordered, a property preserved by perturbation. Every record row costs $n$, and every other row can stop at any central target. There are $L_n$ records in expectation by exchangeability, and \eqref{eq:finite} bounds the other rows by $(n+1)/(m+1)=2$ each.
+\end{proof}
+Thus the global fraction of short distances can be bounded away from zero in both directions while the mean work differs by a factor of order $n/\log n$. This rules out inferring the work from the final distance and the pooled cross-distance distribution alone.
+
+
+\section{A short obstruction to any choice of order}\label{sec:order}
+Every row must start at the front of a single list. Spatial indexes and query-dependent starting positions escape the argument. Suppose no query can be farther than $r$ from its nearest target. The first $j$ targets can only stop queries in the union of $j$ balls of radius $r$, no matter how the queries are ordered. With uniform inputs, that union typically contains at most about $nj\omega_d r^d$ queries, where $\omega_d$ denotes the volume of the unit ball. Summing the cost of uncovered queries gives the factor $1/2$ in Theorem~\ref{th:main}.
+
+\begin{prop}\label{prop:order}
+Suppose $A$ is uniform on the cube, independent of $B$, both of size $n$. If a deterministic sequence $r_n$ satisfies $\omega_d r_n^d=c\log n/n$ for a fixed $c>0$ and $\PP(H_n\le r_n)\to1$, then for each $\epsilon>0$,
+\[
+ \PP\left(\min_{\pi,\sigma}T(\pi A,\sigma B)
+      \ \ge\left(\frac{1}{2c}-\epsilon\right)\frac{n^2}{\log n}\right)\to1 .
+\]
+The same bound holds if the threshold is initialized to the true answer.
+\end{prop}
+\begin{proof}
+Put $v=\omega_d r_n^d$ and $J=\lfloor1/v\rfloor$. Conditional on $B$, there are at most $\sum_{j=0}^J\binom nj=\exp(o(n))$ possible unions of at most $J$ such balls centered at targets. For any fixed $\eta>0$, Hoeffding's inequality and a union bound give, with probability tending to one, at most $n(jv+\eta)$ queries in every union of $j\le J$ balls. On $H_n\le r_n$, all queries outside the first $j$ balls require at least $j+1$ comparisons. Sum over $0\le j\le J$ to obtain
+\[
+ T\ge n\sum_{j=0}^{J}(1-jv-\eta)
+   = \frac{n}{v}\big(\tfrac12-\eta+o(1)\big).
+\]
+Choose $\eta$ small enough. The argument holds even when the orders are functions of both samples.
+\end{proof}
+
+\subsection*{An elementary bound for the square}
+Without any sharp coverage theorem, partition the square into $q^2$ equal cells for $q=\lfloor\sqrt{n/(2\log n)}\rfloor$. The probability of any empty target cell is at most $q^2\exp(-n/q^2)=o(1)$. Otherwise $H_n\le\sqrt{2}/q$. Thus $c=5\pi$ already works for large $n$. This alone rules out every $O(n^{2-\eta})$ average bound with fixed $\eta>0$ for the scan. Lemma~\ref{lem:radius} below yields any $c>1$ in the square and any $c>2^{d-1}/d$ in the cube, proving the stated constants.
+
+\subsection*{A matching elementary upper bound in expectation}
+For clarity, a second grid argument gives the order of growth in the square without the general limit theorem. Now take $q=\lceil\sqrt{4n/\log n}\rceil$ and consider the first $m=\lfloor n/\log n\rfloor$ queries. Call a cell good if it has no targets but contains one of those queries in the concentric square of half the side length. The expected number of good cells is
+\[
+ q^2(1-q^{-2})^n\left[1-(1-1/(4q^2))^m\right]=n^{3/4+o(1)}.
+\]
+The indicators for two different cells have nonpositive covariance. The two emptiness events are negatively correlated by $(1-2p)^n\le (1-p)^{2n}$, as are the two central occupancy events by taking complements and using the corresponding areas. The query and target clouds are independent. Chebyshev's inequality now gives probability at most $n^{-3/4+o(1)}$ of no good cell.
+
+One good cell ensures $H_m\ge r=1/(4q)$. The first $m$ rows cost at most $mn$. On success the remaining cost is bounded by the cost at fixed radius $r$, whose \emph{unconditional} expectation is at most $4n/(\pi r^2)$ by geometric tails, since a quarter disk always fits. Charge $n^2$ on failure. The total expectation is $O(n^2/\log n)$.
+
+
+\section{Sharp laws for translated cubes}\label{sec:sharp}
+The geometry of the farthest part of the query region determines the exponent. Consider independent samples of $n$ queries and $n$ targets, in data-independent orders. After reflecting and permuting axes, write
+\[
+ X=(s,u),\qquad Y=(a+t,v),\qquad
+ (s,u),(t,v)\in\Q^\ell\times\Q^k,\quad \ell+k=d ,
+\]
+where $a$ has $\ell$ fixed strictly positive entries. The densities of $(s,u)$ and $(t,v)$ are $f,g$ respectively, continuous and strictly positive on the closed unit cube. Set $D=\|a\|$ and $w=a/D$ if $\ell>0$. If $\ell=0$, take $D=0$, omit the shifted coordinates and read empty products as $1$. The farthest queries from the target support lie on $s=0$, a $k$-dimensional face, and have distance $D$.
+
+Write $T_n\simone b_n$ for $\E|T_n/b_n-1|\to0$. This includes both an equivalent for the mean and concentration in probability. For $\ell=0$ write $w\cdot z=0$ throughout. For $k>0$, put $\alpha=\ell+k/2$ and
+\begin{align*}
+ K&=\begin{cases}
+ \omega_d,&\ell=0,\\
+ (2\pi D)^{k/2}/(\Gamma(1+\alpha)\prod_i w_i),&\ell>0,
+ \end{cases}
+ &J&=\frac{\Gamma(k/2)}{\Gamma(\alpha)\prod_i w_i},\\
+ C&=\max_F\frac{2^{k-\dim F}\dim F}{2\alpha\min_{u\in F} g(0,u)},
+ &\delta_n&=\left(\frac{C\log n}{Kn}\right)^{1/\alpha}.
+\end{align*}
+Here $F$ ranges over the closed faces of $\Q^k$, including the whole cube. A minimum at the edge of a face is allowed. For a uniform target density $C=2^{k-1}/(2\alpha)$, since $\max_{1\le h\le k}2^{k-h}h=2^{k-1}$.
+
+\begin{thm}[Translation law]\label{th:translation}
+For every fixed dimension and translation in this model,
+\[
+ T_n\ \simone\
+ \begin{cases}
+ \displaystyle\frac{nJ}{K}\delta_n^{-k/2}
+ \int_{\Q^k}\frac{f(0,u)}{g(0,u)}\dd u,&k>0,\\[6pt]
+ \displaystyle\left(1+\frac{f(0)}{g(0)}\right)n\log n,& k=0 .
+ \end{cases}
+\]
+\end{thm}
+For $\ell=0$ and uniform densities, $J=1$ and $C=2^{d-1}/d$. This gives the first assertion of Theorem~\ref{th:main}. For two uniform squares the rates are as follows.
+\begin{center}
+\begin{tabular}{@{}lcl@{}}
+\toprule
+Translation & Farthest part & Pair count, leading term\\
+\midrule
+None & whole square & $n^2/\log n$\\
+One axis by $D>0$ & edge & $2(3/K^2)^{1/3}n^{4/3}/(\log n)^{1/3}$\\
+Both axes by fixed nonzero amounts & corner & $2n\log n$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For the middle row $K=4\sqrt{2D}/3$. Even with a gap between the squares ($D>1$), a positive fraction of random pairs have distance below $D$ while the cost per query diverges polynomially. The laws hold for fixed translations. They do not assert uniformity as a component tends to zero.
+
+
+\section{How large a threshold is reached?}
+For a deterministic radius $r$, write $p_r(x)=\PP(\|x-Y\|<r)$. Constants in comparisons may depend on the fixed distributions and translation. For $\ell>0$ define the deficit
+\[
+ F(s)=D-\|(a-s)_+\|,\qquad F(s)=w\cdot s+O(\|s\|^2)\quad(s\to0),
+\]
+where the positive part is coordinatewise. The deficit is comparable to $\|s\|$ on the cube by compactness and positivity away from zero. The letter $F$ in the preceding maximum over faces is local to that definition.
+
+Define the radius parameter by
+\[
+ R(\delta)=\begin{cases}\sqrt\delta,&\ell=0,\\D+\delta,&\ell>0.\end{cases}
+\]
+In particular, $\delta$ denotes a squared radius on coincident supports and an excess radius on shifted supports. The width along the unshifted coordinates is of order $\sqrt\delta$ in both cases.
+
+\begin{lem}[Target volumes]\label{lem:volume}
+For $k>0$ and $\delta\downarrow0$,
+\begin{align}
+ p_{R(\delta)}(s,u)&\asymp(\delta+\|s\|)^\alpha,\label{eq:bound}\\
+ \delta^{-\alpha}p_{R(\delta)}(\delta z,u)
+ &\longrightarrow K g(0,u)(1+w\cdot z)^\alpha \label{eq:local}
+\end{align}
+for fixed $z\ge0$ and interior $u$. When $\ell=0$ the last factor is 1. If $\ell>0$, for $0\le b\le F(s)/2$ one also has $p_{D-b}(s,u)\ge c(F(s)-b)^\alpha$ for some $c>0$, including $k=0$ with $\alpha=d$.
+\end{lem}
+\begin{proof}
+For $\ell=0$ a full ball has volume $\omega_d \delta^{d/2} = K\delta^\alpha$, with at least $2^{-d}$ retained at the boundary. For $\ell>0$ expand the squared distance as
+\[
+ D^2+2D w\cdot(t-s)+\|t-s\|^2+\|v-u\|^2.
+\]
+For small $s$ the amount $h$ by which a radius exceeds $\|a-s\|$ allows $t$ of order $h$ and $v-u$ of order $\sqrt h$. Indeed, the squared excess over $\|a-s\|^2$ is $2(a-s)\cdot t+\|t\|^2+\|v-u\|^2$, comparable to $\|t\|+\|v-u\|^2$. This gives the bounds near zero, retaining at least one orthant tangentially. Away from zero the excess radius is bounded below, since $b\le F(s)/2$. Compactness then suffices.
+
+For $\ell>0$ in \eqref{eq:local} put $t=\delta q$, $v=u+\sqrt\delta\,y$. On bounded $z$ the scaled set is bounded, with limiting inequality
+\[
+ q\ge0,\qquad w\cdot q+\|y\|^2/(2D)<1+w\cdot z.
+\]
+Its boundary has measure zero. Integrating the $q$-simplex and then the $k$-ball in polar coordinates gives volume $K(1+w\cdot z)^\alpha$ by the beta integral. Continuity of $g$ gives the result. The same calculation with no tangential variables gives $p_{R(\delta)}(s)\asymp(\delta+F(s))^d$ for $k=0$ and, uniformly in the direction of $s$ for each fixed $0\le\eta<1$ as $s\to0$,
+\begin{equation}\label{eq:corner}
+ p_{D-\eta F(s)}(s)\sim \frac{g(0)}{d!\prod_i w_i}(1-\eta)^dF(s)^d.
+\end{equation}
+Here one scales by $F(s)$ and uses $w\cdot s/F(s)\to1$.
+\end{proof}
+
+For $k>0$, set $\rho=\sqrt{\delta}$. In both cases $\delta^\ell\rho^k=\delta^\alpha$. The constants can be checked directly. With $\ell>0$, write $P=\prod_i w_i$. At unit level the scaled cap volume and the later waiting-time integral are
+\[
+ \frac{1}{\ell!P}\int_{\|y\|^2<2D}
+ \left(1-\frac{\|y\|^2}{2D}\right)^\ell\dd y=K,\qquad
+ \frac{1}{(\ell-1)!P}\int_0^\infty \frac{t^{\ell-1}}{(1+t)^\alpha}\dd t=J.
+\]
+The common volume scale $\delta^\alpha$ controls how many queries can test a neighborhood of a given point on the farthest face. Only the $k$ tangential coordinates allow disjoint neighborhoods to be packed along it.
+
+
+\begin{lem}[Extremes for a long prefix]\label{lem:radius}
+Let $k>0$, $m=\lfloor n/(\log n)^2\rfloor$ and fix $c>0$. Put $\delta=(c\log n/(Kn))^{1/\alpha}$. For $c>C$, $\PP(H_n>R(\delta))=o(1)$. For $c<C$ there exists $\gamma>0$ such that
+$\PP(H_m<R(\delta))\le \exp(-n^\gamma)$ for all large $n$.
+\end{lem}
+\begin{proof}
+For the upper bound, queries with $\|s\|>L\delta$ have total failure probability $o(1)$ by \eqref{eq:bound} and a union bound, for sufficiently large fixed $L$. Among the remaining queries classify $u$ by the $j$ sides of the tangential cube within $M\rho$, choosing $M$ large enough that no other side clips the target neighborhood. Let $G$ be their common face, of dimension $h=k-j$. The probability mass of the stratum is $O(\delta^\ell\rho^j)$. Uniformly there,
+\[
+ p_{R(\delta)}(s,u)\ge (1-o(1))\, 2^{-j} K\delta^\alpha \min_{u'\in G}g(0,u').
+\]
+Indeed the cap at $s=0$ is contained in the cap at $s$ for small $s$, since $a+t$ dominates $s$ coordinatewise. At least the inward orthant in the $j$ constrained coordinates survives. Continuity gives the density bound. In the unshifted case use an ordinary ball. The expected number of failures on this stratum is at most
+\[
+ O(n\delta^\ell\rho^j)n^{-c\,2^{-j}\min_G g(0,\cdot)+o(1)}
+ =n^{h/(2\alpha)-c\,2^{-j}\min_G g(0,\cdot)+o(1)}=o(1).
+\]
+There are finitely many strata, including $j=k$.
+
+For the lower bound choose a maximizing face $G$ of dimension $h>0$ and write $g_*=\min_G g(0,\cdot)$. Choose $\xi>0$ with $c2^{-j}(g_*+\xi)<h/(2\alpha)$. A fixed patch in the relative interior has $g(0,u)<g_*+\xi/3$, by continuity even if a minimizer is on the boundary. Pack $\asymp\rho^{-h}$ centers $u_0$ in this patch with separation $M'\rho$. At each center take a query box
+\[
+ \|s\|_\infty\le\eta\delta,\qquad \|u-u_0\|_\infty\le\eta\rho
+\]
+clipped to the cube. Its probability is at least $c_\eta\delta^\alpha$. The union of all targets that could hit any query in this box has probability at most $2^{-j}K\delta^\alpha(g_*+\xi)$ for fixed sufficiently small $\eta>0$. To see this, center the scaled coordinates of Lemma~\ref{lem:volume} at $u_0$. The bounded scaled sets satisfy the limiting cap inequality with right side increased to $1+O(\eta)+o(1)$, clipped by exactly $j$ half-spaces through the center. For balls the enlarged radius is $1+O(\eta)$. Choose $M'$ large so these target regions are disjoint.
+
+Poissonize the query and target counts independently with means $m,n$. Each box then independently has a query and no possible target with probability at least
+\[
+ (1-\exp(-m c_\eta\delta^\alpha))\,n^{-c2^{-j}(g_*+\xi)} .
+\]
+The first factor is of order $1/\log n$. The number of boxes is $n^{h/(2\alpha)+o(1)}$, so the probability of no such box is at most $\exp(-n^{\gamma'})$ for some $\gamma'>0$. Conditioning on both counts costs only a polynomial factor by Stirling's formula. Decrease the exponent to conclude.
+\end{proof}
+
+\section{From deterministic radii to the actual scan}\label{sec:transfer}
+For a deterministic $r$ let $W_r(x)$ be the index of the first target in the open ball of radius $r$ about $x$, capped at $n$ even if there is no hit. Write $S_I(r)=\sum_{i\in I}W_r(X_i)$ for any deterministic set of rows $I$. For independent targets and fixed $x$, putting $p=p_r(x)>0$ gives
+\begin{equation}\label{eq:wait}
+ \E W_r(x)=\frac{1-(1-p)^n}{p},\qquad \E W_r(x)^2\le 2/p^2 .
+\end{equation}
+These follow from geometric tails. The radius used by the algorithm depends on the targets, so we will compare it with deterministic radii before taking expectations.
+
+\begin{lem}[A shared list]\label{lem:cov}
+For two fixed queries with hit probabilities $p,q>0$, the covariance of their capped waits on the same target list is nonpositive if their hit sets are disjoint. In general it is at most $1/\max(p,q)^2$.
+\end{lem}
+\begin{proof}
+Let $z$ be the hit probability of the intersection, $b=p+q-z$ that of the union. For survival beyond $i,j$ trials the joint probability is
+$(1-b)^{\min(i,j)}(1-p)^{(i-j)_+}(1-q)^{(j-i)_+}$
+for $0\le i,j<n$. Subtract the product of the marginal tails. Every term has the sign of $z-pq$, or is zero. For positive differences extend the double sum to infinity. Summing separately over $i=j$, $i>j$ and $i<j$ bounds the covariance by
+\[
+ \frac{1/p+1/q-1}{b}-\frac1{pq}=\frac{z-pq}{pqb}
+ \le \frac1{\max(p,q)^2}.
+\]
+The last inequality uses $z\le\min(p,q)$ and $b\ge\max(p,q)$.
+\end{proof}
+
+\begin{prop}\label{prop:fixed}
+For $k>0$, $\delta=(c\log n/(Kn))^{1/\alpha}$ with fixed $c>0$, and $|I|\sim n$,
+\[
+ \frac{S_I(R(\delta))}{n\delta^{-k/2}}\ \longrightarrow\
+ \frac J K\int_{\Q^k}\frac{f(0,u)}{g(0,u)}\dd u\quad\text{in }L^2 .
+\]
+\end{prop}
+\begin{proof}
+By \eqref{eq:bound}, $np\to\infty$ uniformly. In the expectation in \eqref{eq:wait} substitute $s=\delta z$, extending by zero outside the scaled cube. After normalization the integrand is bounded by a constant times $(1+\|z\|)^{-\alpha}$, integrable because $\alpha>\ell$. Apply \eqref{eq:local} and dominated convergence. The remaining integral over $z\ge0$ of $(1+w\cdot z)^{-\alpha}$ is $J$ by successive integration, with value 1 when $\ell=0$.
+
+The diagonal variance contribution before normalization is $O(n\delta^{\ell-2\alpha})$ by the second moment bound. Its normalized size is $O(1/(n\delta^\ell))=o(1)$. For distinct rows, independence of the queries reduces covariance to the integral of the fixed-query covariance. The positive part is bounded by $1/(pq)$ and vanishes for disjoint hit sets. After the two substitutions $s=\delta z$, $s'=\delta z'$, the normalized bound is dominated by the product of the two integrable bounds above. For fixed $z,z'$ and almost every $u,u'$ we have $u\ne u'$. The hit sets then become disjoint as their tangential widths tend to zero. Dominated convergence gives the claim.
+\end{proof}
+
+
+\subsection*{The initial rows}
+We now bound the work before the threshold is near its limiting scale. Take $m=\lfloor n/(\log n)^2\rfloor$. When $\ell=0$, $mn=o(n^2/\log n)$ suffices. For $\ell>0$ write $V_i=\min_{j<i}F(s_j)$ for $i\ge2$, so $H_{i-1}\ge D-V_i$. Crucially, $V_i$ uses only past queries and is independent of all targets. Let $G(x)=\PP(F(s)\le x)$. Near zero,
+\begin{equation}\label{eq:deficit}
+ G(x)\sim \frac{x^\ell}{\ell!\prod w_j}\int_{\Q^k} f(0,u)\dd u.
+\end{equation}
+This follows by scaling $s=xz$ and integrating over the limiting simplex. Thus $\E V_i^\ell=O(1/i)$ by integrating the tail $(1-G(x))^{i-1}$. For $k>0$, pay $n$ if $F(s_i)\le2V_i$, an event of probability $O(1/i)$. Otherwise Lemma~\ref{lem:volume} at $b=V_i$ and \eqref{eq:wait} give an integrated expected cost bounded by
+\[
+ O\left(\int_0^{\sqrt{\ell}}\min(n,x^{-\alpha})x^{\ell-1}\dd x\right)
+ =O(n^{1-\ell/\alpha}).
+\]
+Here the integration variable is $\|s\|$. Including the first row, the initial expected work is $O(n\log n+mn^{1-\ell/\alpha})=o(n\delta_n^{-k/2})$.
+
+\subsection*{Completing the proof for a positive-dimensional face}
+Fix $0<c_-<C<c_+$, put $\delta_\pm=(c_\pm\log n/(Kn))^{1/\alpha}$, and take $I=\{m+1,\ldots,n\}$. Let $P_m$ be the initial work. Monotonicity of the waits gives
+\begin{align*}
+ S_I(R(\delta_+))&\le T_n &&\text{on }\{H_n\le R(\delta_+)\},\\
+ T_n&\le P_m+S_I(R(\delta_-)) &&\text{on }\{H_m\ge R(\delta_-)\}.
+\end{align*}
+Lemma~\ref{lem:radius} and Proposition~\ref{prop:fixed}, followed by $c_\pm\to C$, give convergence in probability after scaling by the asserted leading term. In the upper bound the exceptional event costs at most $n^2\exp(-n^\gamma)$ in expectation. Thus the normalized mean has upper limit at most one. For a nonnegative variable $Z$ converging to one in probability, $\E(1-Z)_+\to0$. Using $\E|Z-1|=\E Z-1+2\E(1-Z)_+$ proves $L^1$ convergence. This proves the $k>0$ part of Theorem~\ref{th:translation} and, with Proposition~\ref{prop:order}, all of Theorem~\ref{th:main}.
+
+\subsection*{Why the separated example matters}
+For fixed $D>0$, the probability of a cross-distance below $D$ is positive. In the case $k>0$ the threshold exceeds $D$ after $m=o(n)$ rows with high probability. Even the empirical fraction of pairs below $D$ converges to that positive constant, since only pairs sharing an index can covary. Yet the work per row grows as $(n/\log n)^{k/(2\alpha)}$. The infrequent queries close to $s=0$ have much smaller hit probabilities and dominate the total.
+
+
+\section{When the farthest part is a corner}
+Suppose $k=0$. Write $U=F(s)$, $\lambda=f(0)/g(0)$ and $B_0=g(0)/(d!\prod_j w_j)$. Now $G(x)\sim\lambda B_0 x^d$ by \eqref{eq:deficit}. Near zero $G$ is continuous and strictly increasing since $F$ is smooth with positive partial derivatives there. Thus $G(U)$ has uniform density near zero. Possible atoms away from zero cause no difficulty.
+
+\subsection*{Lower bound}
+Conditional on the targets, the query minima have a continuous distribution since their level sets lie in finite unions of spheres. The number of upper records in the first $m=\lfloor n/(\log n)^2\rfloor$ rows is $(1+o_{\PP}(1))\log n$. Indeed the successive relative ranks are independent uniforms on $\{1,\ldots,i\}$ by the bijection between permutations and insertion ranks. The record count has mean $L_m$ and variance at most $L_m$. Each record costs $n$.
+
+Set $\delta=(A\log n/n)^{1/d}$ for a sufficiently large fixed $A$. Uniformly in the query, $p_{R(\delta)}(s)\asymp(U+\delta)^d$ by the same volume argument as in Lemma~\ref{lem:volume}. A union bound gives $H_n\le R(\delta)$ with high probability. For $I=\{m+1,\ldots,n\}$ we claim
+\[
+ S_I(R(\delta))/(n\log n)\longrightarrow\lambda\quad\text{in }L^2 .
+\]
+In fact $np\to\infty$ uniformly, so the mean wait is asymptotic to $\E[1/p]$. On $M\delta\le U\le u_0$, scaling the target simplex as in \eqref{eq:corner} gives $p\sim B_0 U^d$ with relative error bounded by a quantity tending to zero as $u_0\downarrow0$, $M\uparrow\infty$. Thus $1/p$ there is approximated by $\lambda/G(U)$. Its integral is asymptotic to $\lambda\log n$ in this limit since $G(M\delta)\asymp_M\log n/n$. The other regions contribute $O_{M,u_0}(1)$. Moreover $\E p^{-2}=O(\delta^{-d})$, and Lemma~\ref{lem:cov} bounds the covariance of two waits by $O(\log n)$ after averaging. Indeed with $b=\delta^d$, the relevant integrals near zero are bounded by constants times
+\[
+ \int_0^1(b+x)^{-2}\dd x,\qquad
+ \int_0^1\!\!\int_0^1(b+\max(x,y))^{-2}\dd x\dd y
+\]
+respectively. This proves the claim. In particular, the variance of the late sum is $O(n\delta^{-d}+n^2\log n)=o((n\log n)^2)$. The two disjoint groups of rows give a lower bound of $(1+\lambda-o_{\PP}(1))n\log n$.
+
+\subsection*{Upper bound}
+Fix $0<\eta<1/3$. Pay $n$ on rows with $U_i\le(1+\eta)V_i$. Their expected count is asymptotic to $(1+\eta)^d\log n$, since $\E G((1+\eta)V_i)\sim(1+\eta)^d/i$ by the uniform minimum law near zero and exponentially small tails away from zero. When $(1+\eta)V_i<U_i\le V_i/\eta$ the integrated cost is $O_\eta(1)$ per row for small $V_i$. The mass is $O_\eta(V_i^d)$ and the hit probability at $D-V_i$ is at least $c_\eta V_i^d$ by the local simplex bound. Large $V_i$ cost $O_\eta(n)$ in total by the same tail bound.
+
+For $U_i>V_i/\eta$ use radius $D-\eta U_i$. By \eqref{eq:corner}, integrating $\min(n,1/p)$ gives at most $(\lambda(1-\eta)^{-d}+o(1))\log n$ per row, using $G(U)$ as above. Let $\eta\downarrow0$ and use the positive-part argument of Section~\ref{sec:transfer}. This completes Theorem~\ref{th:translation}.
+
+
+\input{fluctuations}
+\input{finite}
+\input{optimal}
+\input{extensions}
+\section{Checks against SciPy}
+We ran Python 3.12.16, NumPy 2.3.5 and SciPy 1.17.0. Each call used \texttt{directed\_hausdorff(a, b)} with no optional arguments. An independent C loop counted pair evaluations after reproducing the two shuffles from the source \cite{Code}. It matched the returned indices exactly and the distance to relative tolerance $10^{-14}$ on all 189 random trials. A separate exact nearest-neighbor query with \texttt{cKDTree} also matched each distance. SciPy does not expose its pair count. The counts below are from the instrumented reproduction, and the timings are from the public calls. For all 99 unshifted runs, we independently recovered the same counts via indexed radius searches. Given the previous running maximum of exact row minima, the first successful target is the one of least shuffled rank inside that open ball.
+
+\begin{center}
+\textbf{Independent uniform samples from a square}\\[3pt]
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Points per set & Pairs tested & $T_n\log n/n^2$ & Scan (ms) & Tree (ms)\\
+\midrule
+1,000 & 181,489 & 1.254 & 0.79 & 0.91\\
+2,000 & 588,281 & 1.118 & 3.32 & 2.52\\
+4,000 & 1,998,623 & 1.036 & 9.42 & 3.87\\
+8,000 & 7,133,481 & 1.002 & 20.66 & 11.87\\
+16,000 & 30,092,410 & 1.138 & 82.94 & 19.25\\
+32,000 & 94,161,151 & 0.954 & 283.30 & 42.09\\
+64,000 & 359,491,373 & 0.971 & 1,208.77 & 103.84\\
+\bottomrule
+\end{tabular}
+\end{center}
+Entries are separate medians over nine input seeds per size. Tree time includes building the tree, all queries and the maximum. At 64,000 points the pair count ranged from 297,018,678 to 442,110,007. A 64-fold increase in size multiplied the median work by about 1,981. Only $8.8\%$ of pairs were tested at the largest size. Skipping most of the pairs is consistent with near-quadratic growth.
+
+\begin{center}
+\textbf{Median pair counts under translation and in three dimensions}\\[3pt]
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+Points per set & Square, shift $(0,2)$ & Square, shift $(2,2)$ & Cube, no shift\\
+\midrule
+1,000 & 18,286 & 14,941 & 127,050\\
+4,000 & 98,126 & 70,061 & 1,652,344\\
+16,000 & 561,510 & 369,609 & 21,427,450\\
+64,000 & 2,874,669 & 1,346,483 & 316,735,304\\
+256,000 & 17,222,706 & 6,943,412 & ---\\
+\bottomrule
+\end{tabular}
+\end{center}
+The one-axis case converges slowly. At $256{,}000$ points its median is still $1.64$ times the leading term. For the diagonal shift the ratio is $1.09$. Timings are machine dependent. At $64{,}000$ points in the one-axis case the scan was faster than the tree (15.8 versus 68.5 ms). For similarly distributed low-dimensional clouds, the expression \texttt{cKDTree(b).query(a, k=1, eps=0)[0].max()} is worth benchmarking if only the distance is needed. It does not reproduce SciPy's witness convention in ties.
+
+\subsection*{Finite checks}
+For the reversal construction at $m=2$, we checked all $5!^2$ order pairs in each direction and for the self-comparison. The pair totals conditional on each row order agreed exactly with \eqref{eq:finite}. At $m=2048$, a perturbed version took 49,143 pairs forward and 4,262,683 backward at the default seed, with both distances equal to 1.
+
+
+A separate integer-only implementation tests the extremal formulas by enumerating all pairs of orders for $n=1,\ldots,6$ on both families in Theorem~\ref{th:line}. At $n=6$ it finds minimum 21 and mean $217/8$ on the tie-free family. It also compares the best pair of orders with a dynamic program over subsets of used columns for 600 additional $4\times4$ matrices, half with repeated distances. All optima agree. No experimental fit is used in the proofs.
+
+\subsection*{Checks of the second-order calculation}
+Numerical integration of the unintegrated difference tail in Theorem~\ref{th:fluct} gives variance $1.0000000000$ to the precision displayed. For a separate simulation, replace each Poisson height $x$ by $y=e^{-x}$ and visit points by increasing $y$. If the smallest time seen is $t$, the next relevant increment in $y$ is exponential of rate $t$, and the new time is uniform on $(0,t)$. Charge the intervening time interval its new value of $\log y$. Stopping below time $10^{-12}$, $250{,}000$ simulations gave mean $0.423244$ and standard deviation $0.995206$, against $1-\gamma_{\rm E}\approx0.422784$ and $1$. These checks concern the limiting distribution. In a separate series of finite scans the sample standard deviations of $Z_n$ at $n=512,2048,8192,16384$ were $1.26,1.25,1.25,1.20$ respectively, with $2000,1000,300,125$ trials. A leading asymptotic alone is a poor guarantee of accuracy at finite sizes.
+\input{context}
+
+\begin{thebibliography}{10}
+\bibitem{Chen} Y. Chen, F. He, Y. Wu and N. Hou, \emph{A local start search algorithm to compute exact Hausdorff Distance for arbitrary point sets}, Pattern Recognition \textbf{67} (2017), 139--148. \doi{10.1016/j.patcog.2017.02.013}.
+\bibitem{Chubet} O. Chubet, P. Parikh, D. Sheehy and S. Sheth, \emph{Approximating the directed Hausdorff distance}, Comput. Geom. Topol. \textbf{4} (2025), no. 2, 6:1--6:16. \doi{10.57717/cgt.v4i2.62}.
+\bibitem{KTree} F. Dom\'inguez, G. Guti\'errez, M. R. Penabad, M. Romero and F. Santolaya, \href{https://lbd.udc.es/Repository/Publications/Drafts/1756900776268_preprint_Efficient_algorithms_to.pdf}{\emph{Efficient algorithms to calculate the Hausdorff distance on point sets represented by a $k^2$-tree}}, authors' preprint.
+\bibitem{FLT} U. Feige, L. Lov\'asz and P. Tetali, \emph{Approximating min sum set cover}, Algorithmica \textbf{40} (2004), 219--234. \doi{10.1007/s00453-004-1110-5}.
+\bibitem{FT} G. Fejes T\'oth, \emph{Best partial covering of a convex domain by congruent circles of a given total area}, Discrete Comput. Geom. \textbf{38} (2007), 259--271. \doi{10.1007/s00454-007-1337-4}.
+\bibitem{HPY} F. Higgs, M. D. Penrose and X. Yang, \emph{Covering one point process with another}, Methodol. Comput. Appl. Probab. \textbf{27} (2025), article 40. \doi{10.1007/s11009-025-10165-7}.
+\bibitem{Parikh} P. M. Parikh, \href{https://repository.lib.ncsu.edu/server/api/core/bitstreams/714fbc3f-8acc-4238-9156-7c4e55d58dc5/content}{\emph{Computing the Hausdorff Distance}}, M.S. thesis, North Carolina State University, 2023.
+\bibitem{Penrose} M. D. Penrose, \emph{Random Euclidean coverage from within}, Probab. Theory Relat. Fields \textbf{185} (2023), 747--814. \doi{10.1007/s00440-022-01182-5}.
+\bibitem{Rodrigues} E. O. Rodrigues, \emph{An efficient and locality-oriented Hausdorff distance algorithm: Proposal and analysis of paradigms and implementations}, Pattern Recognition \textbf{117} (2021), article 107989. \doi{10.1016/j.patcog.2021.107989}.
+\bibitem{Ryu} J. Ryu and S. Kamata, \emph{An efficient computational algorithm for Hausdorff distance based on points-ruling-out and systematic random sampling}, Pattern Recognition \textbf{114} (2021), article 107857. \doi{10.1016/j.patcog.2021.107857}.
+\bibitem{Neural} H. S\'aez de Oc\'ariz Borde, \'A. Arroyo, X. Dong, I. Morales L\'opez and I. Posner, \href{https://openreview.net/pdf?id=Gij638d76O}{\emph{Neural latent geometry search: Product manifold inference via Gromov-Hausdorff-informed Bayesian optimization}}, NeurIPS, 2023.
+\bibitem{SciPy} SciPy developers, \href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.distance.directed_hausdorff.html}{\texttt{scipy.spatial.distance.directed\_hausdorff}}, SciPy 1.18.0 manual, Notes. See also \href{https://docs.scipy.org/doc/scipy-0.19.0/reference/generated/generated/scipy.spatial.distance.directed_hausdorff.html}{version 0.19.0}.
+\bibitem{Code} SciPy developers, \href{https://github.com/scipy/scipy/blob/v1.17.0/scipy/spatial/_hausdorff.pyx}{\texttt{scipy/spatial/\_hausdorff.pyx}}, tags v1.17.0 and \href{https://github.com/scipy/scipy/blob/v1.18.0/scipy/spatial/_hausdorff.pyx}{v1.18.0}. Also \href{https://github.com/scipy/scipy/blob/main/scipy/spatial/distance/_hausdorff.pyx}{development source} at the time of review.
+\bibitem{TH} A. A. Taha and A. Hanbury, \emph{An efficient algorithm for calculating the exact Hausdorff distance}, IEEE Trans. Pattern Anal. Mach. Intell. \textbf{37} (2015), 2153--2163. \doi{10.1109/TPAMI.2015.2408351}.
+\bibitem{Zhang} D. Zhang, F. He, S. Han, L. Zou, Y. Wu and Y. Chen, \emph{An efficient approach to directly compute the exact Hausdorff distance for 3D point sets}, Integrated Computer-Aided Engineering \textbf{24} (2017), 261--277. \doi{10.3233/ICA-170544}.
+\bibitem{Diffusion} D. Zhang, L. Zou, Y. Chen and F. He, \emph{Efficient and accurate Hausdorff distance computation based on diffusion search}, IEEE Access \textbf{6} (2018), 1350--1361. \doi{10.1109/ACCESS.2017.2778745}.
+\end{thebibliography}
+\end{document}
