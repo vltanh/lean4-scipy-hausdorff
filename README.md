@@ -18,9 +18,9 @@ Here $T_n$ counts tested point pairs. The finite theorem covers both a lattice w
 
 [Manuscript (PDF)](docs/paper/main.pdf) · [LaTeX source](docs/paper/) · [Result map](docs/results.md) · [Experiments](experiments/) · [SciPy routine](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.distance.directed_hausdorff.html)
 
-![The same line distances in different query orders. Increasing minima require 25 tests. Putting the maximum first requires 15.](docs/figures/line.svg)
+![For a sentinel of at least 5, increasing row minima require 25 tests. Putting the maximum first requires 15.](docs/figures/line.svg)
 
-*Each row starts with threshold $h$. An orange entry is the first distance strictly below $h$ and counts as a test. The right panel starts with $X_4$, setting $h=5$ for the remaining rows. Both scans return 5.*
+*Both panels assume a sentinel of at least 5. Each row shows its incoming threshold $h$. An orange entry is the first distance strictly below $h$ and counts as a test. The right panel starts with $X_4$, setting $h=5$ for the remaining rows. Both scans return 5.*
 
 ## Definitions
 
@@ -30,7 +30,9 @@ $$
 H(A,B)=\max_{x\in A}\min_{y\in B}d(x,y).
 $$
 
-The threshold starts at zero. After each query it equals the largest row minimum seen so far. A strict hit ends the row without changing the threshold. If there is no hit, the scan visits every target and sets the threshold to the row minimum. [Lean definitions](Hausdorff/Defs.lean) · [Scan invariant](Hausdorff/Scan.lean)
+For the work bounds, the scan starts with threshold $h=0$ and uses a finite sentinel $c$ (`cap` in Lean). The first distance strictly below $h$ ends the row without changing $h$. If there is no such hit, the scan visits every target and sets $h$ to the smaller of $c$ and the row minimum.
+
+After any nonempty query prefix $P$, the threshold is $h=\min\{c,H(P,B)\}$. If $c\ge H(A,B)$, it tracks the largest row minimum seen so far and finishes at $H(A,B)$. If $c=0$, the threshold stays zero and the scan tests every pair. [Lean definitions](Hausdorff/Defs.lean) · [Scan invariant](Hausdorff/Scan.lean)
 
 ## Results
 
@@ -39,8 +41,8 @@ The [Challenge](Palomar/Challenge.lean) states the finite results independently.
 | Declaration | Statement |
 | --- | --- |
 | `scan_spec`, `scan_le` | Characterize the threshold with a finite sentinel and bound work by the product of the list lengths. |
-| `oracle_lower`, `oracle_attain`, `maximizing_first` | For a fixed target order, a maximizing query first attains the sum of first strict hit ranks at $H$, including ties. |
-| `line_tie_free`, `line_lower`, `line_attain` | A line family with distinct cross-distances has minimum work $n(n+1)/2$. |
+| `oracle_lower`, `oracle_attain`, `maximizing_first` | For a fixed target order, the sum of first-hit ranks at $H$ is a lower bound for every sentinel. If $c\ge H$, putting any maximizing query first attains the bound, even with ties. |
+| `line_tie_free`, `line_lower`, `line_attain` | The separated line family has distinct cross-distances. For every sentinel and every pair of orders, the scan costs at least $n(n+1)/2$ tests. If $c\ge n$, the order illustrated in the right panel attains the bound. |
 | `tied_full` | A disjoint line family with tied minima costs $n^2$ in every order. |
 | `mem_words`, `words_nodup`, `word_size` | The finite average uses every length-$n$ word on $q$ labels exactly once. |
 | `missing_total`, `collision_total` | Count missing labels and ordered pairs of equal labels over the word space. |
@@ -65,7 +67,9 @@ The [result map](docs/results.md) gives precise hypotheses, auxiliary results, c
 
 ## Proof outline
 
-At the final threshold $H$, a row can stop at its first strict witness. Putting a maximizing row first makes that threshold available immediately. On the separated line family each query must reach its own target, so the ranks sum to $n(n+1)/2$.
+The threshold never exceeds $H$, so a row cannot stop before the first target at distance strictly below $H$. If there is no such target, the row costs the full list length. A query with row minimum $H$ therefore visits every target. When $c\ge H$, putting that query first sets $h=H$ for all remaining rows.
+
+On the separated line, $X_i$ lies at distance $i+1$ from $Y_i$ and more than $n$ from every other target. Thus $H=n$, and each query must reach its matching target regardless of the sentinel. The target ranks sum to $n(n+1)/2$. For $c\ge n$, put $X_{n-1}$ first and keep the remaining queries and all targets in increasing index order. The first row reaches $Y_{n-1}$ last and sets $h=n$. Every subsequent row stops at its matching target.
 
 For the square, the first $j$ targets can only serve queries in nearby cells. A cell with many queries contributes many equal-label pairs. The proof charges those pairs and missing target cells separately, then averages the resulting inequality over both words.
 
